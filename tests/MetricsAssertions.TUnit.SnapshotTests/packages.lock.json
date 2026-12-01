@@ -274,7 +274,7 @@
       "metricsassertions.tunit": {
         "type": "Project",
         "dependencies": {
-          "MetricsAssertions": "[0.7.0, )",
+          "MetricsAssertions": "[0.8.0, )",
           "TUnit.Assertions": "[1.90.0, )",
           "TUnit.Core": "[1.90.0, )"
         }
@@ -524,7 +524,7 @@
       "metricsassertions.tunit": {
         "type": "Project",
         "dependencies": {
-          "MetricsAssertions": "[0.7.0, )",
+          "MetricsAssertions": "[0.8.0, )",
           "TUnit.Assertions": "[1.90.0, )",
           "TUnit.Core": "[1.90.0, )"
         }
