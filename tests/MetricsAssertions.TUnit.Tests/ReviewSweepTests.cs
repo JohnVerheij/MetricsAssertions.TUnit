@@ -217,7 +217,8 @@ internal sealed class ReviewSweepTests
         var notBundled = await MessageAsync(async () => await Assert.That(capture).HasMeasurementCount("x\ny", 1));
         var negative = await MessageAsync(async () => await Assert.That(capture).HasCounterTotal("a\r\nb", 0));
 
-        await Assert.That(notBundled).Contains("but no instrument named x\\ny is bundled");
+        await Assert.That(notBundled).Contains("but no instrument named x\\ny is in the capture");
+        await Assert.That(notBundled).Contains("  instruments:\n    a\\r\\nb");
         await Assert.That(negative).Contains("but a\\r\\nb recorded a negative delta");
         await Assert.That(negative).Contains("    a\\r\\nb = -1 @ ");
     }
@@ -237,8 +238,8 @@ internal sealed class ReviewSweepTests
         var backslash = await MessageAsync(async () => await Assert.That(capture).HasMeasurementCount(@"x\ny", 1));
         var negative = await MessageAsync(async () => await Assert.That(capture).HasCounterTotal(@"a\nb", 0));
 
-        await Assert.That(lineBreak).Contains(@"but no instrument named x\ny is bundled");
-        await Assert.That(backslash).Contains(@"but no instrument named x\\ny is bundled");
+        await Assert.That(lineBreak).Contains(@"but no instrument named x\ny is in the capture");
+        await Assert.That(backslash).Contains(@"but no instrument named x\\ny is in the capture");
         await Assert.That(negative).Contains(@"but a\\nb recorded a negative delta");
         await Assert.That(negative).Contains(@"    a\\nb = -1 @ ");
     }

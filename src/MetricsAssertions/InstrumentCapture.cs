@@ -23,12 +23,13 @@ namespace MetricsAssertions;
 /// </summary>
 public sealed class InstrumentCapture : IDisposable
 {
-    private readonly IDisposable _collector;
+    private readonly IDisposable? _collector;
     private readonly Func<IReadOnlyList<CapturedMeasurement>> _rawSnapshot;
     private readonly Action _recordObservable;
     private readonly Func<int, CancellationToken, Task> _wait;
     private readonly Func<int> _ignoredFromOtherFlows;
     private readonly Func<object, InstrumentCapture>? _inFlow;
+    private readonly string _notScopable;
     private readonly object _token = new();
     private bool _disposed;
 
@@ -37,12 +38,13 @@ public sealed class InstrumentCapture : IDisposable
 
     private InstrumentCapture(
         string instrumentName,
-        IDisposable collector,
+        IDisposable? collector,
         Func<IReadOnlyList<CapturedMeasurement>> rawSnapshot,
         Action recordObservable,
         Func<int, CancellationToken, Task> wait,
         Func<int> ignoredFromOtherFlows,
-        Func<object, InstrumentCapture>? inFlow)
+        Func<object, InstrumentCapture>? inFlow,
+        string notScopable = "The capture is already scoped to the current flow.")
     {
         InstrumentName = instrumentName;
         _collector = collector;
@@ -51,6 +53,7 @@ public sealed class InstrumentCapture : IDisposable
         _wait = wait;
         _ignoredFromOtherFlows = ignoredFromOtherFlows;
         _inFlow = inFlow;
+        _notScopable = notScopable;
     }
 
     /// <summary>Captures the supplied (referenceable) instrument.</summary>
@@ -156,12 +159,14 @@ public sealed class InstrumentCapture : IDisposable
     /// </summary>
     /// <returns>A flow-scoped capture of the same instrument; this capture is disposed.</returns>
     /// <exception cref="ObjectDisposedException">The capture is disposed.</exception>
-    /// <exception cref="InvalidOperationException">The capture is already flow-scoped.</exception>
+    /// <exception cref="InvalidOperationException">The capture is already flow-scoped, or it is an instrument of a
+    /// <see cref="MeterCapture"/> that records every instrument (<see cref="MeterCapture.AddAllInstruments"/>), which is
+    /// scoped with that capture.</exception>
     public InstrumentCapture InCurrentFlow()
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed), this);
         if (_inFlow is null)
-            throw new InvalidOperationException("The capture is already scoped to the current flow.");
+            throw new InvalidOperationException(_notScopable);
         var scoped = _inFlow(FlowContext.Enter());
         Dispose();
         return scoped;
@@ -191,16 +196,35 @@ public sealed class InstrumentCapture : IDisposable
     internal static InstrumentCapture InFlow<T>(object flowToken, string instrumentName, Func<Instrument, bool> matches, TimeProvider? timeProvider)
         where T : struct
     {
-        var recorder = new FlowMeasurementRecorder<T>(flowToken, instrumentName, matches, timeProvider);
+        var recorder = new MeasurementRecorder(flowToken, MeasurementRecorder.OfType<T>(matches), timeProvider);
         return new(
             instrumentName,
             recorder,
-            rawSnapshot: recorder.Snapshot,
+            rawSnapshot: () => recorder.Snapshot(instrumentName: null),
             recordObservable: recorder.RecordObservable,
-            wait: recorder.WaitAsync,
-            ignoredFromOtherFlows: () => recorder.IgnoredFromOtherFlows,
+            wait: (count, cancellationToken) => recorder.WaitAsync(instrumentName: null, count, cancellationToken),
+            ignoredFromOtherFlows: () => recorder.IgnoredFromOtherFlows(instrumentName: null),
             inFlow: null);
     }
+
+    /// <summary>
+    /// Returns the capture of one instrument of a <see cref="MeterCapture"/> that records every instrument: a view of the
+    /// measurements <paramref name="recorder"/> keeps under <paramref name="instrumentName"/>. The view does not own the
+    /// recorder; the meter capture disposes it.
+    /// </summary>
+    /// <param name="recorder">The recorder of the whole meter.</param>
+    /// <param name="instrumentName">The instrument name.</param>
+    /// <returns>The view.</returns>
+    internal static InstrumentCapture View(MeasurementRecorder recorder, string instrumentName)
+        => new(
+            instrumentName,
+            collector: null,
+            rawSnapshot: () => recorder.Snapshot(instrumentName),
+            recordObservable: recorder.RecordObservable,
+            wait: (count, cancellationToken) => recorder.WaitAsync(instrumentName, count, cancellationToken),
+            ignoredFromOtherFlows: () => recorder.IgnoredFromOtherFlows(instrumentName),
+            inFlow: null,
+            notScopable: "An instrument of a MeterCapture that records every instrument is scoped with that capture: call InCurrentFlow on the MeterCapture, before AddAllInstruments.");
 
     /// <summary>Gets how many measurements of the captured instruments other flows emitted, which a flow-scoped capture ignores (0 otherwise).</summary>
     internal int IgnoredFromOtherFlows => _ignoredFromOtherFlows();
@@ -258,9 +282,12 @@ public sealed class InstrumentCapture : IDisposable
     public bool HasMeasurementTagged(string key, object? value) => Tagged(key, value).Count > 0;
 
     /// <summary>Releases the underlying collector. Reading the capture afterwards throws <see cref="ObjectDisposedException"/>;
-    /// disposing it again does nothing.</summary>
+    /// disposing it again does nothing. The capture of one instrument of a <see cref="MeterCapture"/> that records every
+    /// instrument (<see cref="MeterCapture.AddAllInstruments"/>) is released with that capture, so disposing it does nothing.</summary>
     public void Dispose()
     {
+        if (_collector is null)
+            return;
         Volatile.Write(ref _disposed, true);
         _collector.Dispose();
     }

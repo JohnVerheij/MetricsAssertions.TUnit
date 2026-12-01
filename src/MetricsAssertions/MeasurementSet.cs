@@ -83,7 +83,8 @@ public sealed class MeasurementSet
 
     /// <summary>Returns the subset whose measurements carry a tag <paramref name="key"/> equal to <paramref name="value"/>.</summary>
     /// <param name="key">The tag key to match.</param>
-    /// <param name="value">The tag value to match (string-compared invariantly).</param>
+    /// <param name="value">The tag value to match, compared by its invariant text, so the <see cref="int"/> 3 and the
+    /// string <c>"3"</c> match alike; pass <see cref="TagValue.Exactly"/> to match the type too.</param>
     /// <exception cref="ArgumentNullException"><paramref name="key"/> is <see langword="null"/>, also when the set is empty.</exception>
     public MeasurementSet Tagged(string key, object? value)
     {
@@ -92,7 +93,9 @@ public sealed class MeasurementSet
     }
 
     /// <summary>Returns the subset whose measurements carry all of the supplied tags.</summary>
-    /// <param name="tags">The tags that must all be present and equal.</param>
+    /// <param name="tags">The tags that must all be present and equal, each value compared as in
+    /// <see cref="Tagged(string, object?)"/>: by its invariant text, or with <see cref="TagValue.Exactly"/> by type and
+    /// value.</param>
     /// <exception cref="ArgumentNullException"><paramref name="tags"/> is <see langword="null"/>.</exception>
     public MeasurementSet Tagged(params (string Key, object? Value)[] tags)
     {
@@ -193,6 +196,19 @@ public sealed class MeasurementSet
     /// <param name="key">The tag key that must be present on every measurement.</param>
     public bool EveryMeasurementCarriesTag(string key)
         => All.Count > 0 && All.All(m => m.Tags.ContainsKey(key));
+
+    /// <summary>Returns whether the set holds measurements and every one carries a tag <paramref name="key"/> equal to
+    /// <paramref name="value"/>, compared as in <see cref="Tagged(string, object?)"/>.</summary>
+    /// <param name="key">The tag key that must be present on every measurement.</param>
+    /// <param name="value">The value the tag must have: matched by its invariant text, or with
+    /// <see cref="TagValue.Exactly"/> by type and value.</param>
+    /// <returns><see langword="true"/> when the set is not empty and every measurement carries the tag with the value.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="key"/> is <see langword="null"/>.</exception>
+    public bool EveryMeasurementCarriesTag(string key, object? value)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        return All.Count > 0 && All.All(m => TagEquals(m, key, value));
+    }
 
     /// <summary>Returns the distinct values of the tag <paramref name="key"/>, in the order they were first captured: the
     /// tag's cardinality is the count. A value is the invariant text that <see cref="Tagged(string, object?)"/> compares
@@ -305,7 +321,8 @@ public sealed class MeasurementSet
     /// failure diagnostics, or a placeholder when the set is empty. Unlike <see cref="ToSnapshotString"/>
     /// (sorted, for stable baselines), this preserves capture order and carries timestamps. A line break inside an
     /// instrument name, tag key or tag value is written as <c>\r</c> or <c>\n</c>, so a measurement never spans two lines.
-    /// For a set built by a <see cref="MeterCapture"/>, the capture order is per instrument, in the order the instruments were added.
+    /// For a set built by a <see cref="MeterCapture"/>, the capture order is per instrument, in the order the instruments were added;
+    /// for a capture of every instrument (<see cref="MeterCapture.AddAllInstruments"/>), it is the arrival order.
     /// For a flow-scoped capture that ignored measurements of other flows, a last line says how many.
     /// </summary>
     public string Describe()
@@ -343,9 +360,17 @@ public sealed class MeasurementSet
             IgnoredFromOtherFlows.ToString(CultureInfo.InvariantCulture),
             " measurement(s) of the captured instruments were emitted by other flows and ignored, because this capture records only the flow that created it)");
 
+    /// <summary>Returns whether <paramref name="measurement"/> carries the tag <paramref name="key"/> with
+    /// <paramref name="value"/>: by type and value for a <see cref="TagValue"/>, by invariant text otherwise.</summary>
+    /// <param name="measurement">The measurement.</param>
+    /// <param name="key">The tag key.</param>
+    /// <param name="value">The expected value.</param>
+    /// <returns><see langword="true"/> when the tag is present and matches.</returns>
     private static bool TagEquals(CapturedMeasurement measurement, string key, object? value)
         => measurement.Tags.TryGetValue(key, out var actual)
-            && string.Equals(TagText(actual), TagText(value), StringComparison.Ordinal);
+            && (value is TagValue exact
+                ? exact.Matches(actual)
+                : string.Equals(TagText(actual), TagText(value), StringComparison.Ordinal));
 
     private static string FormatTags(CapturedMeasurement measurement)
         => string.Join(',', measurement.Tags
@@ -360,7 +385,7 @@ public sealed class MeasurementSet
     /// repeats inside itself.</summary>
     /// <param name="value">The tag value.</param>
     /// <returns>The text, never <see langword="null"/>.</returns>
-    private static string TagText(object? value) => TagText(value, enclosing: null);
+    internal static string TagText(object? value) => TagText(value, enclosing: null);
 
     /// <summary>The text of a tag value, or of an element of a sequence tag value.</summary>
     /// <param name="value">The tag value or element.</param>
@@ -403,7 +428,7 @@ public sealed class MeasurementSet
     /// measurement is rendered on, and a real line break never reads like a backslash followed by <c>n</c>.</summary>
     /// <param name="text">The captured text (never <see langword="null"/>: a tag value arrives through <see cref="TagText(object?)"/>).</param>
     /// <returns>The text on one line.</returns>
-    private static string EscapeLineBreaks(string text)
+    internal static string EscapeLineBreaks(string text)
         => text.Replace("\\", "\\\\", StringComparison.Ordinal)
             .Replace("\r", "\\r", StringComparison.Ordinal)
             .Replace("\n", "\\n", StringComparison.Ordinal);

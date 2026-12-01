@@ -60,6 +60,7 @@ namespace MetricsAssertions
         public System.Collections.Generic.IReadOnlyList<string> DistinctSeries() { }
         public System.Collections.Generic.IReadOnlyList<string> DistinctTagValues(string key) { }
         public bool EveryMeasurementCarriesTag(string key) { }
+        public bool EveryMeasurementCarriesTag(string key, object? value) { }
         public MetricsAssertions.MeasurementSet ForInstrument(string instrumentName) { }
         public bool SamplesEqual(params double[] expected) { }
         public bool SamplesEqual(System.Collections.Generic.IReadOnlyList<double> expected, double tolerance) { }
@@ -73,6 +74,7 @@ namespace MetricsAssertions
     }
     public sealed class MeterCapture : System.IDisposable
     {
+        public System.Collections.Generic.IReadOnlyList<string> InstrumentNames { get; }
         public MetricsAssertions.InstrumentCapture this[string instrumentName] { get; }
         public MetricsAssertions.MeasurementSet Measurements { get; }
         public string MeterName { get; }
@@ -80,6 +82,7 @@ namespace MetricsAssertions
             where T :  struct { }
         public MetricsAssertions.MeterCapture Add<T>(string instrumentName)
             where T :  struct { }
+        public MetricsAssertions.MeterCapture AddAllInstruments() { }
         public bool Contains(string instrumentName) { }
         public long CounterTotal(string instrumentName) { }
         public void Dispose() { }
@@ -100,5 +103,10 @@ namespace MetricsAssertions
         public static bool IsPublished(string meterName, string instrumentName) { }
         public static System.Collections.Generic.IReadOnlySet<string> PublishedInstrumentNames(string meterName) { }
         public static bool PublishesAll(string meterName, params string[] instrumentNames) { }
+    }
+    public sealed class TagValue
+    {
+        public override string ToString() { }
+        public static MetricsAssertions.TagValue Exactly(object? value) { }
     }
 }
