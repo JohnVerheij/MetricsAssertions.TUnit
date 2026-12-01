@@ -24,12 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`HasEveryMeasurementTagged(tagKey, tagValue)`** on a `MeasurementSet` and an `InstrumentCapture` asserts that every measurement carries the tag with the value, as in "every measurement carries `process.id` = 7". It fails on an empty set, and the failure lists the measurements that break the rule (the first 20).
 - **`HasEveryMeasurementTagged(tagKey)`** on an `InstrumentCapture`, as on a `MeasurementSet`.
 - **`MeasurementSet.EveryMeasurementCarriesTag(key, value)`** returns whether the set holds measurements and every one carries the tag with the value.
-- **`TagValue.Exactly(value)`** is a tag value that matches only a tag of the same type and value, where a plain value compares by its invariant text: `TagValue.Exactly(7)` matches the `int` 7, not the string `"7"` or the `long` 7. It works wherever a tag value is matched (`Tagged`, each pair of the tuple form of `Tagged`, `HasTaggedMeasurement`, `HasEveryMeasurementTagged`, `HasMeasurementTagged`, `EveryMeasurementCarriesTag`), so exact and text matching mix per tag. A string matches by ordinal comparison, an array an array of the same type with equal elements, and `null` only a tag whose value is `null`. A failed exact match lists the values of the tag with their types, such as `7 (Int32)` and `"7"`.
+- **`TagValue.Exactly(value)`** is a tag value that matches only a tag of the same type and value, where a plain value compares by its invariant text: `TagValue.Exactly(7)` matches the `int` 7, not the string `"7"` or the `long` 7. It works wherever a tag value is matched (`Tagged`, each pair of the tuple form of `Tagged`, `HasTaggedMeasurement`, `HasEveryMeasurementTagged`, `HasMeasurementTagged`, `EveryMeasurementCarriesTag`), so exact and text matching mix per tag. A string matches by ordinal comparison, an array an array of the same type whose elements are equal one by one (an element that is itself an array, by reference), and `null` only a tag whose value is `null`. A failed exact match lists the values of the tag with their types, such as `7 (Int32)` and `"7"`.
 
 ### Changed
 
+- **A wait still pending when a flow-scoped capture is disposed** now fails with `ObjectDisposedException`, where it never ended, as it does for the other captures.
 - **`HasEveryMeasurementTagged(tagKey)`** on a `MeasurementSet` now lists the measurements without the tag (the first 20) in its failure, in place of "not all were", and says "it had no measurements" for an empty set.
-- **An assertion on a `MeterCapture` that names an instrument not in the capture** now says "no instrument named X is in the capture" in place of "is bundled", and lists the instruments that are, so a misspelled name shows the real one.
+- **An assertion on a `MeterCapture` that names an instrument not in the capture** now says "no instrument named X is in the capture" in place of "is bundled", and lists the instruments that are (or that the capture holds none, with the meter's name), so a misspelled name shows the real one.
 
 ## [0.7.0] - 2026-11-20: tag and series cardinality budgets
 

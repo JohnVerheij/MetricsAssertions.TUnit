@@ -103,4 +103,15 @@ internal sealed class TagValueTests
         await Assert.That(MeasurementSet.Empty.EveryMeasurementCarriesTag("id", 3)).IsFalse();
         await Assert.That(() => same.EveryMeasurementCarriesTag(null!, 3)).Throws<ArgumentNullException>();
     }
+
+    /// <summary>An exact value of an exact value is that value: it matches as the inner one does.</summary>
+    [Test]
+    public async Task ExactlyOfAnExactValue_IsThatValue(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var inner = TagValue.Exactly(3);
+
+        await Assert.That(TagValue.Exactly(inner)).IsSameReferenceAs(inner);
+        await Assert.That(TagValue.Exactly(inner).ToString()).IsEqualTo("3 (Int32)");
+    }
 }

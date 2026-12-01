@@ -265,7 +265,6 @@ public static class MeasurementSetAssertions
     /// <returns>A passing assertion when every measurement carries the tag with the value; otherwise a failing one.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> or <paramref name="tagKey"/> is
     /// <see langword="null"/>.</exception>
-    [GenerateAssertion(ExpectationMessage = "to have every measurement tagged {tagKey}={tagValue}", InlineMethodBody = false)]
     public static AssertionResult HasEveryMeasurementTagged(this MeasurementSet value, string tagKey, object? tagValue)
     {
         ArgumentNullException.ThrowIfNull(value);

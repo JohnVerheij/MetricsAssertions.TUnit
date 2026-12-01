@@ -154,11 +154,14 @@ internal static class MeasurementDiagnostics
     /// that are, so a misspelled name shows the real one.</summary>
     /// <param name="capture">The capture the assertion ran on.</param>
     /// <param name="instrumentName">The instrument name that is not in the capture.</param>
+    /// <param name="names">The names of the instruments in the capture, read once with the check.</param>
     /// <returns>A failing result naming the instrument, listing the instruments, and dumping what the capture holds.</returns>
-    public static AssertionResult NotInCapture(MeterCapture capture, string instrumentName)
+    public static AssertionResult NotInCapture(MeterCapture capture, string instrumentName, IReadOnlyList<string> names)
         => Failed(capture.Measurements, string.Concat(
             "no instrument named ", EscapeLineBreaks(instrumentName), " is in the capture",
-            Listing("instruments", [.. capture.InstrumentNames.Select(EscapeLineBreaks)])));
+            names.Count is 0
+                ? string.Concat("\n  instruments: none (the capture holds no instrument of meter ", EscapeLineBreaks(capture.MeterName), ": check the meter name, and that an instrument was added)")
+                : Listing("instruments", [.. names.Select(EscapeLineBreaks)])));
 
     /// <summary>Checks an "every measurement" rule: fails on an empty set, passes when nothing breaks the rule, and
     /// otherwise lists the measurements that do.</summary>

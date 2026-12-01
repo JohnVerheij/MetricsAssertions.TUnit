@@ -40,6 +40,69 @@ internal sealed class FailureMessageTests
         }
     }
 
+    /// <summary>A string or null tag value binds to the value form, not to the key-only one, whose generated
+    /// caller-expression parameter is a string too, so a value that does not match fails; and a capture without
+    /// instruments (a misspelled meter name) says so and names the meter.</summary>
+    [Test]
+    public async Task StringTagValueAndEmptyCapture_FailureTexts(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var meter = new Meter("MetricsAssertions.TUnit.Tests.Messages.Binding");
+        var tagged = meter.CreateCounter<long>("orders.tagged");
+        using var taggedCapture = InstrumentCapture.Of(tagged, Clock);
+        using var typo = MeterCapture.For("MetricsAssertions.TUnit.Tests.Messages.Typo").AddAllInstruments();
+        tagged.Add(1, new KeyValuePair<string, object?>("process.id", "7"));
+
+        await Assert.That(taggedCapture.Measurements).HasEveryMeasurementTagged("process.id", "7");
+        await Assert.That(await MessageAsync(async () => await Assert.That(taggedCapture).HasEveryMeasurementTagged("process.id", "8")))
+            .StartsWith("Expected to have every measurement tagged process.id=8\nbut 1 of 1 were not", StringComparison.Ordinal);
+        await Assert.That(await MessageAsync(async () => await Assert.That(taggedCapture.Measurements).HasEveryMeasurementTagged("process.id", null)))
+            .StartsWith("Expected to have every measurement tagged process.id=null\nbut 1 of 1 were not", StringComparison.Ordinal);
+        await Assert.That(await MessageAsync(async () => await Assert.That(taggedCapture).HasEveryMeasurementTagged("process.id", Pair)))
+            .StartsWith("Expected to have every measurement tagged process.id=[a, b]\nbut 1 of 1 were not", StringComparison.Ordinal);
+        await Assert.That(await MessageAsync(async () => await Assert.That(typo).HasCounterTotal("orders.placed", 0)))
+            .Contains("but no instrument named orders.placed is in the capture\n  instruments: none (the capture holds no instrument of meter MetricsAssertions.TUnit.Tests.Messages.Typo: check the meter name, and that an instrument was added)", StringComparison.Ordinal);
+    }
+
+    /// <summary>The value form fails as a generated assertion does when the value is <see langword="null"/> or its
+    /// source threw.</summary>
+    [Test]
+    public async Task ValueForm_NullOrThrowingSource_Fails(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        const string Expectation = "Expected to have every measurement tagged process.id=7\nbut ";
+
+        await Assert.That(await MessageAsync(async () => await Assert.That(NoSet()).HasEveryMeasurementTagged("process.id", 7)))
+            .StartsWith(Expectation + "Actual value is null", StringComparison.Ordinal);
+        await Assert.That(await MessageAsync(async () => await Assert.That(NoCapture()).HasEveryMeasurementTagged("process.id", 7)))
+            .StartsWith(Expectation + "Actual value is null", StringComparison.Ordinal);
+        await Assert.That(await MessageAsync(async () => await Assert.That(() => ThrowingSet()).HasEveryMeasurementTagged("process.id", 7)))
+            .StartsWith(Expectation + "threw System.InvalidOperationException", StringComparison.Ordinal);
+        await Assert.That(await MessageAsync(async () => await Assert.That(() => ThrowingCapture()).HasEveryMeasurementTagged("process.id", 7)))
+            .StartsWith(Expectation + "threw System.InvalidOperationException", StringComparison.Ordinal);
+    }
+
+    /// <summary>A sequence tag value, for the expectation text.</summary>
+    private static readonly string[] Pair = ["a", "b"];
+
+    /// <summary>Returns no measurement set.</summary>
+    /// <returns><see langword="null"/>.</returns>
+    private static MeasurementSet? NoSet() => null;
+
+    /// <summary>Returns no instrument capture.</summary>
+    /// <returns><see langword="null"/>.</returns>
+    private static InstrumentCapture? NoCapture() => null;
+
+    /// <summary>A source of a measurement set that throws.</summary>
+    /// <returns>Never returns.</returns>
+    /// <exception cref="InvalidOperationException">Always.</exception>
+    private static MeasurementSet ThrowingSet() => throw new InvalidOperationException("no set");
+
+    /// <summary>A source of an instrument capture that throws.</summary>
+    /// <returns>Never returns.</returns>
+    /// <exception cref="InvalidOperationException">Always.</exception>
+    private static InstrumentCapture ThrowingCapture() => throw new InvalidOperationException("no capture");
+
     /// <summary>Returns the failure message of <paramref name="assertion"/> without TUnit's trailing call-site line.</summary>
     private static async Task<string> MessageAsync(Func<Task> assertion)
     {

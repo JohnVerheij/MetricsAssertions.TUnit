@@ -8,8 +8,9 @@ using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 namespace MetricsAssertions;
 
 /// <summary>
-/// A meter-wide measurement capture composed from a bundle of per-instrument
-/// <see cref="InstrumentCapture"/> (each backed by a <see cref="MetricCollector{T}"/>). Built fluently
+/// A meter-wide measurement capture: a bundle of per-instrument <see cref="InstrumentCapture"/> (each backed by a
+/// <see cref="MetricCollector{T}"/>), or with <see cref="AddAllInstruments"/> every instrument of the meter through one
+/// listener. Built fluently
 /// for a known instrument set - strongly typed at construction, uniform to query and assert - for tests
 /// that need to assert across several instruments of one meter at once (e.g. an observable-gauge scrape).
 /// <para>
@@ -21,7 +22,8 @@ namespace MetricsAssertions;
 /// </para>
 /// <para>
 /// Capture by meter name is process-wide: each bundled instrument attaches to the first instrument in the
-/// process with that meter name, scope and instrument name, and records every measurement that instrument receives,
+/// process with that meter name, scope and instrument name (a capture of every instrument, to every such instrument of
+/// every meter with that name and scope), and records every measurement that instrument receives,
 /// whichever test or thread emits it. With a static meter, that is the instrument every test emits to, so the
 /// measurements of a test running in parallel land in this capture too. A keyed <c>[NotInParallel]</c> does not
 /// prevent that: it only serializes the tests that carry the same key, and any other test that emits to the meter

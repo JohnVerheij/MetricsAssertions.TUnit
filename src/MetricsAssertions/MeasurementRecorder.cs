@@ -129,7 +129,6 @@ internal sealed class MeasurementRecorder : IDisposable
     /// end.</exception>
     internal Task WaitAsync(string? instrumentName, int count, CancellationToken cancellationToken)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed), this);
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var waiter = new Waiter(instrumentName, count, completion, cancellationToken);
 
@@ -138,11 +137,15 @@ internal sealed class MeasurementRecorder : IDisposable
         if (cancellationToken.CanBeCanceled)
             waiter.Registration = cancellationToken.Register(() => Cancel(waiter));
 
+        // The disposed check is under the gate, as Dispose sets the flag and takes the pending waits under it: a wait is
+        // either refused here or faulted there, never left pending.
+        bool disposed;
         bool reached;
         lock (_gate)
         {
-            reached = CountOf(instrumentName) >= count;
-            if (!reached && !completion.Task.IsCompleted)
+            disposed = _disposed;
+            reached = !disposed && CountOf(instrumentName) >= count;
+            if (!disposed && !reached && !completion.Task.IsCompleted)
             {
                 _waiters.Add(waiter);
                 return completion.Task;
@@ -150,14 +153,28 @@ internal sealed class MeasurementRecorder : IDisposable
         }
 
         waiter.Registration.Unregister();
+        ObjectDisposedException.ThrowIf(disposed, this);
         return reached ? Task.CompletedTask : completion.Task;
     }
 
-    /// <summary>Stops the listener: no measurement is recorded after this call.</summary>
+    /// <summary>Stops the listener: no measurement is recorded after this call, and a wait still pending fails with
+    /// <see cref="ObjectDisposedException"/>, as it could not end otherwise.</summary>
     public void Dispose()
     {
+        List<Waiter> pending;
         lock (_gate)
+        {
             _disposed = true;
+            pending = [.. _waiters];
+            _waiters.Clear();
+        }
+
+        foreach (var waiter in pending)
+        {
+            waiter.Registration.Unregister();
+            waiter.Completion.TrySetException(new ObjectDisposedException(nameof(MeasurementRecorder), "The capture was disposed before the wait ended."));
+        }
+
         _listener.Dispose();
     }
 

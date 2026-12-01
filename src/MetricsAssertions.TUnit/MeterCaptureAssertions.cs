@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using MetricsAssertions;
 using TUnit.Assertions.Attributes;
 using TUnit.Assertions.Core;
@@ -26,8 +27,9 @@ public static class MeterCaptureAssertions
     {
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(instrumentName);
-        if (!value.Contains(instrumentName))
-            return MeasurementDiagnostics.NotInCapture(value, instrumentName);
+        var names = value.InstrumentNames;
+        if (!names.Contains(instrumentName, StringComparer.Ordinal))
+            return MeasurementDiagnostics.NotInCapture(value, instrumentName, names);
         MeasurementSet set = value[instrumentName].Measurements;
         if (set.Min < 0)
             return MeasurementDiagnostics.Failed(set, string.Concat(
@@ -52,8 +54,9 @@ public static class MeterCaptureAssertions
     {
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(instrumentName);
-        if (!value.Contains(instrumentName))
-            return MeasurementDiagnostics.NotInCapture(value, instrumentName);
+        var names = value.InstrumentNames;
+        if (!names.Contains(instrumentName, StringComparer.Ordinal))
+            return MeasurementDiagnostics.NotInCapture(value, instrumentName, names);
         MeasurementSet all = value.Measurements;
         MeasurementSet set = all.ForInstrument(instrumentName);
         if (MeasurementDiagnostics.TotalOutOfRange(set) is { } outOfRange)
@@ -76,8 +79,9 @@ public static class MeterCaptureAssertions
     {
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(instrumentName);
-        if (!value.Contains(instrumentName))
-            return MeasurementDiagnostics.NotInCapture(value, instrumentName);
+        var names = value.InstrumentNames;
+        if (!names.Contains(instrumentName, StringComparer.Ordinal))
+            return MeasurementDiagnostics.NotInCapture(value, instrumentName, names);
         MeasurementSet all = value.Measurements;
         var actual = all.ForInstrument(instrumentName).Count;
         return actual == expected
@@ -101,8 +105,9 @@ public static class MeterCaptureAssertions
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(instrumentName);
         ArgumentNullException.ThrowIfNull(tagKey);
-        if (!value.Contains(instrumentName))
-            return MeasurementDiagnostics.NotInCapture(value, instrumentName);
+        var names = value.InstrumentNames;
+        if (!names.Contains(instrumentName, StringComparer.Ordinal))
+            return MeasurementDiagnostics.NotInCapture(value, instrumentName, names);
         MeasurementSet all = value.Measurements;
         MeasurementSet set = all.ForInstrument(instrumentName);
         return set.Tagged(tagKey, tagValue).Count > 0
@@ -128,8 +133,9 @@ public static class MeterCaptureAssertions
         ArgumentNullException.ThrowIfNull(instrumentName);
         ArgumentNullException.ThrowIfNull(tagKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(max);
-        if (!value.Contains(instrumentName))
-            return MeasurementDiagnostics.NotInCapture(value, instrumentName);
+        var names = value.InstrumentNames;
+        if (!names.Contains(instrumentName, StringComparer.Ordinal))
+            return MeasurementDiagnostics.NotInCapture(value, instrumentName, names);
         MeasurementSet all = value.Measurements;
         return MeasurementDiagnostics.TagCardinalityAtMost(all.ForInstrument(instrumentName), all, tagKey, max);
     }
@@ -150,8 +156,9 @@ public static class MeterCaptureAssertions
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(instrumentName);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(max);
-        if (!value.Contains(instrumentName))
-            return MeasurementDiagnostics.NotInCapture(value, instrumentName);
+        var names = value.InstrumentNames;
+        if (!names.Contains(instrumentName, StringComparer.Ordinal))
+            return MeasurementDiagnostics.NotInCapture(value, instrumentName, names);
         MeasurementSet all = value.Measurements;
         return MeasurementDiagnostics.SeriesCountAtMost(all.ForInstrument(instrumentName), all, max);
     }

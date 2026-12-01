@@ -267,7 +267,8 @@ public sealed class InstrumentCapture : IDisposable
     /// <summary>Waits until at least <paramref name="count"/> measurements have been captured.</summary>
     /// <param name="count">The minimum number of measurements to wait for.</param>
     /// <param name="cancellationToken">A token to cancel the wait.</param>
-    /// <remarks>A wait that is still pending when the capture is disposed is not completed: pass a token to bound it.</remarks>
+    /// <remarks>A wait that is still pending when the capture is disposed fails with <see cref="ObjectDisposedException"/>; pass a
+    /// token to bound a wait in time.</remarks>
     /// <exception cref="ObjectDisposedException">The capture was disposed. Without this check the wait would never end,
     /// because a disposed capture records nothing more.</exception>
     public Task WaitForAsync(int count, CancellationToken cancellationToken = default)

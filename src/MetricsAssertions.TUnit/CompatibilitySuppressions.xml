@@ -3,21 +3,14 @@
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <Suppression>
     <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:TUnit.Assertions.Extensions.InstrumentCapture_HasEveryMeasurementTagged_String_Assertion</Target>
+    <Target>T:MetricsAssertions.TUnit.InstrumentCaptureEveryTaggedAssertion</Target>
     <Left>lib/net10.0/MetricsAssertions.TUnit.dll</Left>
     <Right>lib/net10.0/MetricsAssertions.TUnit.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:TUnit.Assertions.Extensions.InstrumentCapture_HasEveryMeasurementTagged_String_Object_Assertion</Target>
-    <Left>lib/net10.0/MetricsAssertions.TUnit.dll</Left>
-    <Right>lib/net10.0/MetricsAssertions.TUnit.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:TUnit.Assertions.Extensions.MeasurementSet_HasEveryMeasurementTagged_String_Object_Assertion</Target>
+    <Target>T:MetricsAssertions.TUnit.MeasurementSetEveryTaggedAssertion</Target>
     <Left>lib/net10.0/MetricsAssertions.TUnit.dll</Left>
     <Right>lib/net10.0/MetricsAssertions.TUnit.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -25,20 +18,27 @@
   <Suppression>
     <DiagnosticId>CP0001</DiagnosticId>
     <Target>T:TUnit.Assertions.Extensions.InstrumentCapture_HasEveryMeasurementTagged_String_Assertion</Target>
+    <Left>lib/net10.0/MetricsAssertions.TUnit.dll</Left>
+    <Right>lib/net10.0/MetricsAssertions.TUnit.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:MetricsAssertions.TUnit.InstrumentCaptureEveryTaggedAssertion</Target>
     <Left>lib/net11.0/MetricsAssertions.TUnit.dll</Left>
     <Right>lib/net11.0/MetricsAssertions.TUnit.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:TUnit.Assertions.Extensions.InstrumentCapture_HasEveryMeasurementTagged_String_Object_Assertion</Target>
+    <Target>T:MetricsAssertions.TUnit.MeasurementSetEveryTaggedAssertion</Target>
     <Left>lib/net11.0/MetricsAssertions.TUnit.dll</Left>
     <Right>lib/net11.0/MetricsAssertions.TUnit.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:TUnit.Assertions.Extensions.MeasurementSet_HasEveryMeasurementTagged_String_Object_Assertion</Target>
+    <Target>T:TUnit.Assertions.Extensions.InstrumentCapture_HasEveryMeasurementTagged_String_Assertion</Target>
     <Left>lib/net11.0/MetricsAssertions.TUnit.dll</Left>
     <Right>lib/net11.0/MetricsAssertions.TUnit.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>

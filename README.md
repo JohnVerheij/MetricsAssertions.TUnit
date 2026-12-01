@@ -298,7 +298,9 @@ await Assert.That(capture.Measurements.Tagged(("process.name", "calib-7"), ("pro
     .HasMeasurementCount(1);
 ```
 
-`TagValue.Exactly` works wherever a tag value is matched: `Tagged`, `HasTaggedMeasurement`, `HasEveryMeasurementTagged`, `HasMeasurementTagged` and `EveryMeasurementCarriesTag`. A string matches by ordinal comparison, an array an array of the same type with equal elements, and `null` only a tag whose value is `null`. The captured listing shows a tag by its text, so a failed exact match also lists the values of the tag with their types:
+`TagValue.Exactly` works wherever a tag value is matched: `Tagged`, `HasTaggedMeasurement`, `HasEveryMeasurementTagged`, `HasMeasurementTagged` and `EveryMeasurementCarriesTag`. A string matches by ordinal comparison, an array an array of the same type whose elements are equal one by one (an element that is itself an array, by reference), and `null` only a tag whose value is `null`. The captured listing shows a tag by its text, so a failed exact match also lists the values of the tag with their types:
+
+The value form `HasEveryMeasurementTagged(tagKey, tagValue)` takes precedence over the key-only form through `OverloadResolutionPriority`, which needs C# 13 or later (the default from .NET 9 on). With an older `LangVersion`, a `string` value would bind to the key-only form: pass it as `TagValue.Exactly(...)` or name it (`tagValue: "eu-1"`).
 
 ```
 Expected to have every measurement tagged process.id=7 (Int32)
@@ -469,7 +471,7 @@ The capture is typed by the instrument's value type (`T`), not its kind, and eve
 
 ### An instrument that never existed reads as "nothing emitted"
 
-A capture by name attaches to nothing when the meter or instrument name has a typo, or the instrument is created later and never. It then holds no measurements, exactly like an instrument that emitted nothing, so `HasCounterTotal("name", 0)` and `HasMeasurementCount("name", 0)` pass. When a zero is the point of the test, check that the instrument exists as well: `MeterInspector.IsPublished(meterName, instrumentName)`, or capture with `AddAllInstruments()` *(v0.8.0+)*, which holds every instrument the meter published, so an assertion on a name it never published fails.
+A capture by name attaches to nothing when the meter or instrument name has a typo, or the instrument is created later and never. It then holds no measurements, exactly like an instrument that emitted nothing, so `HasCounterTotal("name", 0)` and `HasMeasurementCount("name", 0)` pass. When a zero is the point of the test, check that the instrument exists as well: `MeterInspector.IsPublished(meterName, instrumentName)`, or capture with `AddAllInstruments()` *(v0.8.0+)*, which holds every instrument the meter published, so an assertion on a name it never published fails. A check on all measurements at once, such as `HasNoMeasurements()` on `capture.Measurements`, still passes when the meter name has a typo, as such a capture holds no instrument: check `capture.InstrumentNames` is not empty as well.
 
 ## Observable instruments and .NET 11
 

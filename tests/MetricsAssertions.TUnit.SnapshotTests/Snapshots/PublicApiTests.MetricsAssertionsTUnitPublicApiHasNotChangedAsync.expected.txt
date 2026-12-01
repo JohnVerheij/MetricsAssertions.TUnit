@@ -11,7 +11,6 @@ namespace MetricsAssertions.TUnit
         public static TUnit.Assertions.Core.AssertionResult HasCounterTotalAtLeast(this MetricsAssertions.InstrumentCapture value, long expected) { }
         [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have every measurement tagged with {tagKey}", InlineMethodBody=false)]
         public static TUnit.Assertions.Core.AssertionResult HasEveryMeasurementTagged(this MetricsAssertions.InstrumentCapture value, string tagKey) { }
-        [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have every measurement tagged {tagKey}={tagValue}", InlineMethodBody=false)]
         public static TUnit.Assertions.Core.AssertionResult HasEveryMeasurementTagged(this MetricsAssertions.InstrumentCapture value, string tagKey, object? tagValue) { }
         [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have last value {expected}", InlineMethodBody=false)]
         public static TUnit.Assertions.Core.AssertionResult HasLastValue(this MetricsAssertions.InstrumentCapture value, double expected) { }
@@ -30,6 +29,12 @@ namespace MetricsAssertions.TUnit
         [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have up-down counter value {expected}", InlineMethodBody=false)]
         public static TUnit.Assertions.Core.AssertionResult HasUpDownCounterValue(this MetricsAssertions.InstrumentCapture value, long expected) { }
     }
+    public sealed class InstrumentCaptureEveryTaggedAssertion : TUnit.Assertions.Core.Assertion<MetricsAssertions.InstrumentCapture>
+    {
+        public InstrumentCaptureEveryTaggedAssertion(TUnit.Assertions.Core.AssertionContext<MetricsAssertions.InstrumentCapture> context, string tagKey, object? tagValue) { }
+        protected override System.Threading.Tasks.Task<TUnit.Assertions.Core.AssertionResult> CheckAsync(TUnit.Assertions.Core.EvaluationMetadata<MetricsAssertions.InstrumentCapture> metadata) { }
+        protected override string GetExpectation() { }
+    }
     public static class MeasurementSetAssertions
     {
         [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have all samples within [{min}, {max}]", InlineMethodBody=false)]
@@ -40,7 +45,6 @@ namespace MetricsAssertions.TUnit
         public static TUnit.Assertions.Core.AssertionResult HasCounterTotalAtLeast(this MetricsAssertions.MeasurementSet value, long expected) { }
         [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have every measurement tagged with {tagKey}", InlineMethodBody=false)]
         public static TUnit.Assertions.Core.AssertionResult HasEveryMeasurementTagged(this MetricsAssertions.MeasurementSet value, string tagKey) { }
-        [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have every measurement tagged {tagKey}={tagValue}", InlineMethodBody=false)]
         public static TUnit.Assertions.Core.AssertionResult HasEveryMeasurementTagged(this MetricsAssertions.MeasurementSet value, string tagKey, object? tagValue) { }
         [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have {expected} measurement(s)", InlineMethodBody=false)]
         public static TUnit.Assertions.Core.AssertionResult HasMeasurementCount(this MetricsAssertions.MeasurementSet value, int expected) { }
@@ -65,6 +69,12 @@ namespace MetricsAssertions.TUnit
         [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have a measurement tagged {tagKey}={tagValue}", InlineMethodBody=false)]
         public static TUnit.Assertions.Core.AssertionResult HasTaggedMeasurement(this MetricsAssertions.MeasurementSet value, string tagKey, object? tagValue) { }
     }
+    public sealed class MeasurementSetEveryTaggedAssertion : TUnit.Assertions.Core.Assertion<MetricsAssertions.MeasurementSet>
+    {
+        public MeasurementSetEveryTaggedAssertion(TUnit.Assertions.Core.AssertionContext<MetricsAssertions.MeasurementSet> context, string tagKey, object? tagValue) { }
+        protected override System.Threading.Tasks.Task<TUnit.Assertions.Core.AssertionResult> CheckAsync(TUnit.Assertions.Core.EvaluationMetadata<MetricsAssertions.MeasurementSet> metadata) { }
+        protected override string GetExpectation() { }
+    }
     public static class MeterCaptureAssertions
     {
         [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have counter {instrumentName} total {expected}", InlineMethodBody=false)]
@@ -88,7 +98,8 @@ namespace TUnit.Assertions.Extensions
         public static TUnit.Assertions.Extensions.InstrumentCapture_HasCounterTotal_Long_Assertion HasCounterTotal(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.InstrumentCapture> source, long expected, [System.Runtime.CompilerServices.CallerArgumentExpression("expected")] string? expectedExpression = null) { }
         public static TUnit.Assertions.Extensions.InstrumentCapture_HasCounterTotalAtLeast_Long_Assertion HasCounterTotalAtLeast(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.InstrumentCapture> source, long expected, [System.Runtime.CompilerServices.CallerArgumentExpression("expected")] string? expectedExpression = null) { }
         public static TUnit.Assertions.Extensions.InstrumentCapture_HasEveryMeasurementTagged_String_Assertion HasEveryMeasurementTagged(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.InstrumentCapture> source, string tagKey, [System.Runtime.CompilerServices.CallerArgumentExpression("tagKey")] string? tagKeyExpression = null) { }
-        public static TUnit.Assertions.Extensions.InstrumentCapture_HasEveryMeasurementTagged_String_Object_Assertion HasEveryMeasurementTagged(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.InstrumentCapture> source, string tagKey, object? tagValue, [System.Runtime.CompilerServices.CallerArgumentExpression("tagKey")] string? tagKeyExpression = null, [System.Runtime.CompilerServices.CallerArgumentExpression("tagValue")] string? tagValueExpression = null) { }
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public static MetricsAssertions.TUnit.InstrumentCaptureEveryTaggedAssertion HasEveryMeasurementTagged(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.InstrumentCapture> source, string tagKey, object? tagValue, [System.Runtime.CompilerServices.CallerArgumentExpression("tagKey")] string? tagKeyExpression = null, [System.Runtime.CompilerServices.CallerArgumentExpression("tagValue")] string? tagValueExpression = null) { }
         public static TUnit.Assertions.Extensions.InstrumentCapture_HasLastValue_Double_Assertion HasLastValue(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.InstrumentCapture> source, double expected, [System.Runtime.CompilerServices.CallerArgumentExpression("expected")] string? expectedExpression = null) { }
         public static TUnit.Assertions.Extensions.InstrumentCapture_HasLastValue_Double_Double_Assertion HasLastValue(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.InstrumentCapture> source, double expected, double tolerance, [System.Runtime.CompilerServices.CallerArgumentExpression("expected")] string? expectedExpression = null, [System.Runtime.CompilerServices.CallerArgumentExpression("tolerance")] string? toleranceExpression = null) { }
         public static TUnit.Assertions.Extensions.InstrumentCapture_HasMeasurementCount_Int_Assertion HasMeasurementCount(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.InstrumentCapture> source, int expected, [System.Runtime.CompilerServices.CallerArgumentExpression("expected")] string? expectedExpression = null) { }
@@ -113,12 +124,6 @@ namespace TUnit.Assertions.Extensions
     public sealed class InstrumentCapture_HasEveryMeasurementTagged_String_Assertion : TUnit.Assertions.Core.Assertion<MetricsAssertions.InstrumentCapture>
     {
         public InstrumentCapture_HasEveryMeasurementTagged_String_Assertion(TUnit.Assertions.Core.AssertionContext<MetricsAssertions.InstrumentCapture> context, string tagKey) { }
-        protected override System.Threading.Tasks.Task<TUnit.Assertions.Core.AssertionResult> CheckAsync(TUnit.Assertions.Core.EvaluationMetadata<MetricsAssertions.InstrumentCapture> metadata) { }
-        protected override string GetExpectation() { }
-    }
-    public sealed class InstrumentCapture_HasEveryMeasurementTagged_String_Object_Assertion : TUnit.Assertions.Core.Assertion<MetricsAssertions.InstrumentCapture>
-    {
-        public InstrumentCapture_HasEveryMeasurementTagged_String_Object_Assertion(TUnit.Assertions.Core.AssertionContext<MetricsAssertions.InstrumentCapture> context, string tagKey, object? tagValue) { }
         protected override System.Threading.Tasks.Task<TUnit.Assertions.Core.AssertionResult> CheckAsync(TUnit.Assertions.Core.EvaluationMetadata<MetricsAssertions.InstrumentCapture> metadata) { }
         protected override string GetExpectation() { }
     }
@@ -176,7 +181,8 @@ namespace TUnit.Assertions.Extensions
         public static TUnit.Assertions.Extensions.MeasurementSet_HasCounterTotal_Long_Assertion HasCounterTotal(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.MeasurementSet> source, long expected, [System.Runtime.CompilerServices.CallerArgumentExpression("expected")] string? expectedExpression = null) { }
         public static TUnit.Assertions.Extensions.MeasurementSet_HasCounterTotalAtLeast_Long_Assertion HasCounterTotalAtLeast(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.MeasurementSet> source, long expected, [System.Runtime.CompilerServices.CallerArgumentExpression("expected")] string? expectedExpression = null) { }
         public static TUnit.Assertions.Extensions.MeasurementSet_HasEveryMeasurementTagged_String_Assertion HasEveryMeasurementTagged(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.MeasurementSet> source, string tagKey, [System.Runtime.CompilerServices.CallerArgumentExpression("tagKey")] string? tagKeyExpression = null) { }
-        public static TUnit.Assertions.Extensions.MeasurementSet_HasEveryMeasurementTagged_String_Object_Assertion HasEveryMeasurementTagged(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.MeasurementSet> source, string tagKey, object? tagValue, [System.Runtime.CompilerServices.CallerArgumentExpression("tagKey")] string? tagKeyExpression = null, [System.Runtime.CompilerServices.CallerArgumentExpression("tagValue")] string? tagValueExpression = null) { }
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public static MetricsAssertions.TUnit.MeasurementSetEveryTaggedAssertion HasEveryMeasurementTagged(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.MeasurementSet> source, string tagKey, object? tagValue, [System.Runtime.CompilerServices.CallerArgumentExpression("tagKey")] string? tagKeyExpression = null, [System.Runtime.CompilerServices.CallerArgumentExpression("tagValue")] string? tagValueExpression = null) { }
         public static TUnit.Assertions.Extensions.MeasurementSet_HasMeasurementCount_Int_Assertion HasMeasurementCount(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.MeasurementSet> source, int expected, [System.Runtime.CompilerServices.CallerArgumentExpression("expected")] string? expectedExpression = null) { }
         public static TUnit.Assertions.Extensions.MeasurementSet_HasNoMeasurements_Assertion HasNoMeasurements(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.MeasurementSet> source) { }
         public static TUnit.Assertions.Extensions.MeasurementSet_HasSampleAverage_Double_Double_Assertion HasSampleAverage(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.MeasurementSet> source, double expected, double tolerance = 0, [System.Runtime.CompilerServices.CallerArgumentExpression("expected")] string? expectedExpression = null, [System.Runtime.CompilerServices.CallerArgumentExpression("tolerance")] string? toleranceExpression = null) { }
@@ -210,12 +216,6 @@ namespace TUnit.Assertions.Extensions
     public sealed class MeasurementSet_HasEveryMeasurementTagged_String_Assertion : TUnit.Assertions.Core.Assertion<MetricsAssertions.MeasurementSet>
     {
         public MeasurementSet_HasEveryMeasurementTagged_String_Assertion(TUnit.Assertions.Core.AssertionContext<MetricsAssertions.MeasurementSet> context, string tagKey) { }
-        protected override System.Threading.Tasks.Task<TUnit.Assertions.Core.AssertionResult> CheckAsync(TUnit.Assertions.Core.EvaluationMetadata<MetricsAssertions.MeasurementSet> metadata) { }
-        protected override string GetExpectation() { }
-    }
-    public sealed class MeasurementSet_HasEveryMeasurementTagged_String_Object_Assertion : TUnit.Assertions.Core.Assertion<MetricsAssertions.MeasurementSet>
-    {
-        public MeasurementSet_HasEveryMeasurementTagged_String_Object_Assertion(TUnit.Assertions.Core.AssertionContext<MetricsAssertions.MeasurementSet> context, string tagKey, object? tagValue) { }
         protected override System.Threading.Tasks.Task<TUnit.Assertions.Core.AssertionResult> CheckAsync(TUnit.Assertions.Core.EvaluationMetadata<MetricsAssertions.MeasurementSet> metadata) { }
         protected override string GetExpectation() { }
     }

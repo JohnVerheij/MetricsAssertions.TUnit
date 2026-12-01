@@ -27,7 +27,7 @@ public sealed class TagValue
     /// <see langword="null"/> only a tag whose value is <see langword="null"/>.</summary>
     /// <param name="value">The expected value.</param>
     /// <returns>The tag value.</returns>
-    public static TagValue Exactly(object? value) => new(value);
+    public static TagValue Exactly(object? value) => value as TagValue ?? new(value);
 
     /// <summary>Returns whether <paramref name="actual"/>, the value of a captured tag, matches this value.</summary>
     /// <param name="actual">The captured value.</param>
