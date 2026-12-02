@@ -160,7 +160,8 @@ public static class InstrumentCaptureAssertions
     /// <paramref name="tagValue"/>.</summary>
     /// <param name="value">The instrument capture.</param>
     /// <param name="tagKey">The tag key to match.</param>
-    /// <param name="tagValue">The tag value to match.</param>
+    /// <param name="tagValue">The tag value to match: compared by its invariant text, or with
+    /// <see cref="TagValue.Exactly"/> by type and value.</param>
     /// <returns>A passing assertion when a matching measurement exists; otherwise a failing one.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> or <paramref name="tagKey"/> is
     /// <see langword="null"/>.</exception>
@@ -172,7 +173,39 @@ public static class InstrumentCaptureAssertions
         MeasurementSet set = value.Measurements;
         return set.Tagged(tagKey, tagValue).Count > 0
             ? AssertionResult.Passed
-            : MeasurementDiagnostics.Failed(set, "none matched");
+            : MeasurementDiagnostics.Failed(set, MeasurementDiagnostics.NoneTagged(set, tagKey, tagValue));
+    }
+
+    /// <summary>Asserts every captured measurement carries a tag with key <paramref name="tagKey"/>.</summary>
+    /// <param name="value">The instrument capture.</param>
+    /// <param name="tagKey">The tag key that must be present on every measurement.</param>
+    /// <remarks>The assertion fails when the capture recorded nothing, and a failure lists the measurements without the tag (the first 20).</remarks>
+    /// <returns>A passing assertion when every measurement is tagged; otherwise a failing one.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> or <paramref name="tagKey"/> is
+    /// <see langword="null"/>.</exception>
+    [GenerateAssertion(ExpectationMessage = "to have every measurement tagged with {tagKey}", InlineMethodBody = false)]
+    public static AssertionResult HasEveryMeasurementTagged(this InstrumentCapture value, string tagKey)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(tagKey);
+        return MeasurementDiagnostics.EveryCarriesTag(value.Measurements, tagKey);
+    }
+
+    /// <summary>Asserts every captured measurement carries a tag <paramref name="tagKey"/> equal to
+    /// <paramref name="tagValue"/>.</summary>
+    /// <param name="value">The instrument capture.</param>
+    /// <param name="tagKey">The tag key that must be present on every measurement.</param>
+    /// <param name="tagValue">The value the tag must have: compared by its invariant text, or with
+    /// <see cref="TagValue.Exactly"/> by type and value.</param>
+    /// <remarks>The assertion fails when the capture recorded nothing, and a failure lists the measurements that break the rule (the first 20), and for a <see cref="TagValue"/> the typed values of the tag.</remarks>
+    /// <returns>A passing assertion when every measurement carries the tag with the value; otherwise a failing one.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> or <paramref name="tagKey"/> is
+    /// <see langword="null"/>.</exception>
+    public static AssertionResult HasEveryMeasurementTagged(this InstrumentCapture value, string tagKey, object? tagValue)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(tagKey);
+        return MeasurementDiagnostics.EveryTagged(value.Measurements, tagKey, tagValue);
     }
 
     /// <summary>Asserts the tag <paramref name="tagKey"/> of the captured measurements has at most <paramref name="max"/>

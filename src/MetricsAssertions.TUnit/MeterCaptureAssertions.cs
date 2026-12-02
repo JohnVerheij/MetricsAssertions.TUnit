@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using MetricsAssertions;
 using TUnit.Assertions.Attributes;
 using TUnit.Assertions.Core;
@@ -26,8 +27,9 @@ public static class MeterCaptureAssertions
     {
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(instrumentName);
-        if (!value.Contains(instrumentName))
-            return NotBundled(value, instrumentName);
+        var names = value.InstrumentNames;
+        if (!names.Contains(instrumentName, StringComparer.Ordinal))
+            return MeasurementDiagnostics.NotInCapture(value, instrumentName, names);
         MeasurementSet set = value[instrumentName].Measurements;
         if (set.Min < 0)
             return MeasurementDiagnostics.Failed(set, string.Concat(
@@ -52,8 +54,9 @@ public static class MeterCaptureAssertions
     {
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(instrumentName);
-        if (!value.Contains(instrumentName))
-            return NotBundled(value, instrumentName);
+        var names = value.InstrumentNames;
+        if (!names.Contains(instrumentName, StringComparer.Ordinal))
+            return MeasurementDiagnostics.NotInCapture(value, instrumentName, names);
         MeasurementSet all = value.Measurements;
         MeasurementSet set = all.ForInstrument(instrumentName);
         if (MeasurementDiagnostics.TotalOutOfRange(set) is { } outOfRange)
@@ -76,8 +79,9 @@ public static class MeterCaptureAssertions
     {
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(instrumentName);
-        if (!value.Contains(instrumentName))
-            return NotBundled(value, instrumentName);
+        var names = value.InstrumentNames;
+        if (!names.Contains(instrumentName, StringComparer.Ordinal))
+            return MeasurementDiagnostics.NotInCapture(value, instrumentName, names);
         MeasurementSet all = value.Measurements;
         var actual = all.ForInstrument(instrumentName).Count;
         return actual == expected
@@ -90,7 +94,8 @@ public static class MeterCaptureAssertions
     /// <param name="value">The meter capture.</param>
     /// <param name="instrumentName">The instrument name.</param>
     /// <param name="tagKey">The tag key to match.</param>
-    /// <param name="tagValue">The tag value to match.</param>
+    /// <param name="tagValue">The tag value to match: compared by its invariant text, or with
+    /// <see cref="TagValue.Exactly"/> by type and value.</param>
     /// <returns>A passing assertion when a matching measurement exists; otherwise a failing one.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="value"/>, <paramref name="instrumentName"/>,
     /// or <paramref name="tagKey"/> is <see langword="null"/>.</exception>
@@ -100,12 +105,14 @@ public static class MeterCaptureAssertions
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(instrumentName);
         ArgumentNullException.ThrowIfNull(tagKey);
-        if (!value.Contains(instrumentName))
-            return NotBundled(value, instrumentName);
+        var names = value.InstrumentNames;
+        if (!names.Contains(instrumentName, StringComparer.Ordinal))
+            return MeasurementDiagnostics.NotInCapture(value, instrumentName, names);
         MeasurementSet all = value.Measurements;
-        return all.ForInstrument(instrumentName).Tagged(tagKey, tagValue).Count > 0
+        MeasurementSet set = all.ForInstrument(instrumentName);
+        return set.Tagged(tagKey, tagValue).Count > 0
             ? AssertionResult.Passed
-            : MeasurementDiagnostics.Failed(all, "none matched");
+            : MeasurementDiagnostics.Failed(all, MeasurementDiagnostics.NoneTagged(set, tagKey, tagValue));
     }
 
     /// <summary>Asserts the tag <paramref name="tagKey"/> of a bundled instrument has at most <paramref name="max"/>
@@ -126,8 +133,9 @@ public static class MeterCaptureAssertions
         ArgumentNullException.ThrowIfNull(instrumentName);
         ArgumentNullException.ThrowIfNull(tagKey);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(max);
-        if (!value.Contains(instrumentName))
-            return NotBundled(value, instrumentName);
+        var names = value.InstrumentNames;
+        if (!names.Contains(instrumentName, StringComparer.Ordinal))
+            return MeasurementDiagnostics.NotInCapture(value, instrumentName, names);
         MeasurementSet all = value.Measurements;
         return MeasurementDiagnostics.TagCardinalityAtMost(all.ForInstrument(instrumentName), all, tagKey, max);
     }
@@ -148,16 +156,10 @@ public static class MeterCaptureAssertions
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(instrumentName);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(max);
-        if (!value.Contains(instrumentName))
-            return NotBundled(value, instrumentName);
+        var names = value.InstrumentNames;
+        if (!names.Contains(instrumentName, StringComparer.Ordinal))
+            return MeasurementDiagnostics.NotInCapture(value, instrumentName, names);
         MeasurementSet all = value.Measurements;
         return MeasurementDiagnostics.SeriesCountAtMost(all.ForInstrument(instrumentName), all, max);
     }
-
-    /// <summary>Builds the failure for an instrument name that was never added to the capture.</summary>
-    /// <param name="capture">The capture the assertion ran on.</param>
-    /// <param name="instrumentName">The instrument name that is not bundled.</param>
-    /// <returns>A failing result naming the instrument and dumping what the capture holds.</returns>
-    private static AssertionResult NotBundled(MeterCapture capture, string instrumentName)
-        => MeasurementDiagnostics.Failed(capture.Measurements, string.Concat("no instrument named ", MeasurementDiagnostics.EscapeLineBreaks(instrumentName), " is bundled"));
 }

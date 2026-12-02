@@ -243,6 +243,7 @@ public static class MeasurementSetAssertions
     /// <summary>Asserts every measurement carries a tag with key <paramref name="tagKey"/>.</summary>
     /// <param name="value">The measurement set.</param>
     /// <param name="tagKey">The tag key that must be present on every measurement.</param>
+    /// <remarks>The assertion fails when the set holds no measurements, and a failure lists the measurements without the tag (the first 20).</remarks>
     /// <returns>A passing assertion when every measurement is tagged; otherwise a failing one.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> or <paramref name="tagKey"/> is
     /// <see langword="null"/>.</exception>
@@ -251,16 +252,32 @@ public static class MeasurementSetAssertions
     {
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(tagKey);
-        return value.EveryMeasurementCarriesTag(tagKey)
-            ? AssertionResult.Passed
-            : MeasurementDiagnostics.Failed(value, "not all were");
+        return MeasurementDiagnostics.EveryCarriesTag(value, tagKey);
+    }
+
+    /// <summary>Asserts every measurement carries a tag <paramref name="tagKey"/> equal to <paramref name="tagValue"/>, as
+    /// in "every measurement carries <c>process.id</c> = 7".</summary>
+    /// <param name="value">The measurement set.</param>
+    /// <param name="tagKey">The tag key that must be present on every measurement.</param>
+    /// <param name="tagValue">The value the tag must have: compared by its invariant text, or with
+    /// <see cref="TagValue.Exactly"/> by type and value.</param>
+    /// <remarks>The assertion fails when the set holds no measurements, and a failure lists the measurements that break the rule (the first 20), and for a <see cref="TagValue"/> the typed values of the tag.</remarks>
+    /// <returns>A passing assertion when every measurement carries the tag with the value; otherwise a failing one.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> or <paramref name="tagKey"/> is
+    /// <see langword="null"/>.</exception>
+    public static AssertionResult HasEveryMeasurementTagged(this MeasurementSet value, string tagKey, object? tagValue)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(tagKey);
+        return MeasurementDiagnostics.EveryTagged(value, tagKey, tagValue);
     }
 
     /// <summary>Asserts at least one measurement carries a tag <paramref name="tagKey"/> equal to
     /// <paramref name="tagValue"/>.</summary>
     /// <param name="value">The measurement set.</param>
     /// <param name="tagKey">The tag key to match.</param>
-    /// <param name="tagValue">The tag value to match.</param>
+    /// <param name="tagValue">The tag value to match: compared by its invariant text, or with
+    /// <see cref="TagValue.Exactly"/> by type and value.</param>
     /// <returns>A passing assertion when a matching measurement exists; otherwise a failing one.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> or <paramref name="tagKey"/> is
     /// <see langword="null"/>.</exception>
@@ -271,7 +288,7 @@ public static class MeasurementSetAssertions
         ArgumentNullException.ThrowIfNull(tagKey);
         return value.Tagged(tagKey, tagValue).Count > 0
             ? AssertionResult.Passed
-            : MeasurementDiagnostics.Failed(value, "none matched");
+            : MeasurementDiagnostics.Failed(value, MeasurementDiagnostics.NoneTagged(value, tagKey, tagValue));
     }
 
     /// <summary>Asserts the tag <paramref name="tagKey"/> has at most <paramref name="max"/> distinct values, a budget on the

@@ -112,6 +112,93 @@ internal static class MeasurementDiagnostics
             : Failed(dump, string.Concat("it had ", series.Count.ToString(CultureInfo.InvariantCulture), Listing("series", series)));
     }
 
+    /// <summary>
+    /// Checks that every measurement of <paramref name="set"/> carries the tag <paramref name="tagKey"/>, failing when the
+    /// set is empty, so a capture that recorded nothing does not pass. A failure lists the measurements without the tag.
+    /// </summary>
+    /// <param name="set">The measurements to check.</param>
+    /// <param name="tagKey">The tag key.</param>
+    /// <returns>A passing result, or a failing one that lists the measurements without the tag.</returns>
+    public static AssertionResult EveryCarriesTag(MeasurementSet set, string tagKey)
+        => Every(set, [.. set.All.Where(m => !m.Tags.ContainsKey(tagKey))], "without the tag");
+
+    /// <summary>
+    /// Checks that every measurement of <paramref name="set"/> carries the tag <paramref name="tagKey"/> with
+    /// <paramref name="tagValue"/>, compared as <see cref="MeasurementSet.Tagged(string, object?)"/> compares, failing when
+    /// the set is empty. A failure lists the measurements that break the rule, and for a <see cref="TagValue"/> the typed
+    /// values of the tag.
+    /// </summary>
+    /// <param name="set">The measurements to check.</param>
+    /// <param name="tagKey">The tag key.</param>
+    /// <param name="tagValue">The value the tag must have.</param>
+    /// <returns>A passing result, or a failing one that lists the measurements that break the rule.</returns>
+    public static AssertionResult EveryTagged(MeasurementSet set, string tagKey, object? tagValue)
+    {
+        var matching = new HashSet<CapturedMeasurement>(set.Tagged(tagKey, tagValue).All, ReferenceEqualityComparer.Instance);
+        return Every(set, [.. set.All.Where(m => !matching.Contains(m))], "not tagged so", TypedValues(set, tagKey, tagValue));
+    }
+
+    /// <summary>
+    /// Returns the failure clause of an assertion that no measurement of <paramref name="set"/> carries the tag
+    /// <paramref name="tagKey"/> with <paramref name="tagValue"/>: <c>none matched</c>, and for a <see cref="TagValue"/>
+    /// the typed values the tag had, so a value of another type is visible.
+    /// </summary>
+    /// <param name="set">The measurements that were searched.</param>
+    /// <param name="tagKey">The tag key.</param>
+    /// <param name="tagValue">The value that was looked for.</param>
+    /// <returns>The clause.</returns>
+    public static string NoneTagged(MeasurementSet set, string tagKey, object? tagValue)
+        => string.Concat("none matched", TypedValues(set, tagKey, tagValue));
+
+    /// <summary>Builds the failure for an instrument name that is not in a <see cref="MeterCapture"/>, listing the names
+    /// that are, so a misspelled name shows the real one.</summary>
+    /// <param name="capture">The capture the assertion ran on.</param>
+    /// <param name="instrumentName">The instrument name that is not in the capture.</param>
+    /// <param name="names">The names of the instruments in the capture, read once with the check.</param>
+    /// <returns>A failing result naming the instrument, listing the instruments, and dumping what the capture holds.</returns>
+    public static AssertionResult NotInCapture(MeterCapture capture, string instrumentName, IReadOnlyList<string> names)
+        => Failed(capture.Measurements, string.Concat(
+            "no instrument named ", EscapeLineBreaks(instrumentName), " is in the capture",
+            names.Count is 0
+                ? string.Concat("\n  instruments: none (the capture holds no instrument of meter ", EscapeLineBreaks(capture.MeterName), ": check the meter name, and that an instrument was added)")
+                : Listing("instruments", [.. names.Select(EscapeLineBreaks)])));
+
+    /// <summary>Checks an "every measurement" rule: fails on an empty set, passes when nothing breaks the rule, and
+    /// otherwise lists the measurements that do.</summary>
+    /// <param name="set">The measurements checked.</param>
+    /// <param name="offenders">The measurements that break the rule.</param>
+    /// <param name="heading">What the offenders lack, for the heading of their listing.</param>
+    /// <param name="more">A clause to add after the listing, or nothing.</param>
+    /// <returns>The result.</returns>
+    private static AssertionResult Every(MeasurementSet set, IReadOnlyList<CapturedMeasurement> offenders, string heading, string more = "")
+    {
+        if (set.IsEmpty)
+            return Failed(set, "it had no measurements");
+        if (offenders.Count is 0)
+            return AssertionResult.Passed;
+        IReadOnlyList<string> lines = [.. new MeasurementSet(offenders).Describe().Split('\n').Select(static line => line.TrimStart())];
+        return Failed(set, string.Concat(
+            offenders.Count.ToString(CultureInfo.InvariantCulture), " of ", set.Count.ToString(CultureInfo.InvariantCulture),
+            " were not", Listing("measurements " + heading, lines), more));
+    }
+
+    /// <summary>Lists the distinct values of the tag <paramref name="tagKey"/> with their types, when
+    /// <paramref name="tagValue"/> is a <see cref="TagValue"/>, whose match depends on the type the dump does not show.</summary>
+    /// <param name="set">The measurements.</param>
+    /// <param name="tagKey">The tag key.</param>
+    /// <param name="tagValue">The value looked for.</param>
+    /// <returns>The listing, or an empty string for a value compared by its text or a tag no measurement carries.</returns>
+    private static string TypedValues(MeasurementSet set, string tagKey, object? tagValue)
+    {
+        if (tagValue is not TagValue)
+            return string.Empty;
+        IReadOnlyList<string> values = [.. set.All
+            .Where(m => m.Tags.ContainsKey(tagKey))
+            .Select(m => TagValue.Exactly(m.Tags[tagKey]).ToString())
+            .Distinct(StringComparer.Ordinal)];
+        return values.Count is 0 ? string.Empty : Listing("values of " + EscapeLineBreaks(tagKey), values);
+    }
+
     /// <summary>Renders a titled listing for a failure message, one entry per line, at most <see cref="MaxListed"/>
     /// entries followed by how many more there are.</summary>
     /// <param name="heading">The title of the listing.</param>

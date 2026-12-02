@@ -10,7 +10,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![.NET](https://img.shields.io/badge/.NET-10.0%20%7C%2011.0-512BD4.svg)](https://dotnet.microsoft.com/download/dotnet)
 
-TUnit-native assertions over `System.Diagnostics.Metrics` instruments for .NET tests. Fluent entry points over TUnit's `Assert.That(...)` pipeline for asserting on captured measurements, with a framework-agnostic core (`MetricsAssertions`) underneath. Targets .NET 10 and .NET 11. AOT-compatible, trimmable, no runtime reflection in the assertion path. Capture is built on the first-party `MetricCollector` testing primitive (a flow-scoped capture uses its own `MeterListener`): no OpenTelemetry SDK or exporter pipeline.
+TUnit-native assertions over `System.Diagnostics.Metrics` instruments for .NET tests. Fluent entry points over TUnit's `Assert.That(...)` pipeline for asserting on captured measurements, with a framework-agnostic core (`MetricsAssertions`) underneath. Targets .NET 10 and .NET 11. AOT-compatible, trimmable, no runtime reflection in the assertion path. Capture is built on the first-party `MetricCollector` testing primitive (a flow-scoped capture and a capture of every instrument use their own `MeterListener`): no OpenTelemetry SDK or exporter pipeline.
 
 > **Scope:** Test projects only. Not intended for production code.
 
@@ -27,6 +27,8 @@ TUnit-native assertions over `System.Diagnostics.Metrics` instruments for .NET t
 - [Namespaces](#namespaces)
 - [Quick start](#quick-start)
 - [Entry points](#entry-points)
+- [Every instrument of a meter](#every-instrument-of-a-meter)
+- [Tag values: by text or by type](#tag-values-by-text-or-by-type)
 - [Tag and series cardinality](#tag-and-series-cardinality)
 - [Failure diagnostics](#failure-diagnostics)
 - [Design notes](#design-notes)
@@ -201,7 +203,8 @@ Assertions on `Assert.That(capture)` where `capture` is an `InstrumentCapture`:
 | `HasMeasurementCount(n)` | Exactly `n` measurements were captured. |
 | `HasNoMeasurements()` | No measurements were captured. |
 | `HasLastValue(v)` / `HasLastValue(v, tolerance)` | The most recently captured value equals `v` (exactly, or within an absolute tolerance for computed doubles). |
-| `HasTaggedMeasurement(key, value)` | At least one measurement carries the tag `key = value`. |
+| `HasTaggedMeasurement(key, value)` | At least one measurement carries the tag `key = value`. The value compares by its invariant text; `TagValue.Exactly(value)` *(v0.8.0+)* compares the type too (see [Tag values](#tag-values-by-text-or-by-type)). |
+| `HasEveryMeasurementTagged(key)` / `HasEveryMeasurementTagged(key, value)` *(v0.8.0+)* | Every measurement carries a tag with the key / the tag `key = value`. Fails when nothing was captured, and lists the measurements that break the rule. |
 | `HasTagCardinalityAtMost(key, max)` *(v0.7.0+)* | The tag `key` has at most `max` distinct values. Fails when no measurement carries the tag. See [Tag and series cardinality](#tag-and-series-cardinality). |
 | `HasSeriesCountAtMost(max)` *(v0.7.0+)* | The measurements form at most `max` series (distinct tag sets). Fails when nothing was captured. |
 
@@ -214,7 +217,7 @@ Assertions on `Assert.That(set)` where `set` is a `MeasurementSet` (e.g. `captur
 | `HasSampleSum(v, tolerance?)` / `HasSampleAverage(v, tolerance?)` | The histogram sample sum / mean equals `v` within an optional tolerance. `HasSampleAverage` fails on an empty set (the average of nothing is undefined). |
 | `HasAllSamplesInRange(min, max)` | Every sample lies within the inclusive range. Fails on an empty set. |
 | `HasSamples(...)` / `HasSamplesInAnyOrder(...)` | The samples equal the expected values, in order / in any order. A `(IReadOnlyList<double> expected, double tolerance)` overload of each compares within an absolute per-sample tolerance. |
-| `HasEveryMeasurementTagged(key)` | Every measurement carries a tag with the given key. |
+| `HasEveryMeasurementTagged(key)` / `HasEveryMeasurementTagged(key, value)` *(value form v0.8.0+)* | Every measurement carries a tag with the key / the tag `key = value`, as in "every measurement carries `process.id` = 7". Fails on an empty set, and lists the measurements that break the rule (since 0.8.0). |
 | `HasTaggedMeasurement(key, value)` | At least one measurement carries the tag `key = value`. |
 | `HasTagCardinalityAtMost(key, max)` *(v0.7.0+)* | The tag `key` has at most `max` distinct values. Fails when no measurement carries the tag. |
 | `HasSeriesCountAtMost(max)` *(v0.7.0+)* | The set holds at most `max` series (distinct combinations of instrument name and tag set). Fails on an empty set. |
@@ -239,9 +242,12 @@ The `MetricsAssertions` core exposes the capture and query surface for reading m
 | `InstrumentCapture.Snapshot` / `Since` | Take a `MeasurementBaseline` and query only the measurements recorded after it (an action's delta). |
 | `InstrumentCapture.RecordObservable` / `WaitForAsync` | Pull observable-gauge values; await a measurement count. |
 | `MeasurementSet` | An immutable, queryable set: `Total`/`Sum`/`Min`/`Max`/`Average`/`Values`, `Tagged`/`ForInstrument`, sample comparisons, and `ToSnapshotString`. |
+| `MeasurementSet.EveryMeasurementCarriesTag(key)` / `EveryMeasurementCarriesTag(key, value)` *(value form v0.8.0+)* | Whether the set holds measurements and every one carries the tag / the tag with the value. |
+| `TagValue.Exactly(value)` *(v0.8.0+)* | A tag value that matches only a tag of the same type and value, wherever a tag value is matched. |
 | `MeasurementSet.DistinctTagValues(key)` / `DistinctSeries()` *(v0.7.0+)* | The distinct values of a tag, as invariant text, and the distinct series, each in the order first captured. |
 | `MeterCapture.For` + `Add` | Build a meter-wide bundle and query per instrument or across all via `Measurements`. |
-| `MeterCapture[name]` / `Contains(name)` | The `InstrumentCapture` of a bundled instrument, and whether one is bundled. |
+| `MeterCapture.AddAllInstruments()` *(v0.8.0+)* | Capture every instrument of the meter, of any value type, also one it publishes later, in place of a list of `Add` calls. See [Every instrument of a meter](#every-instrument-of-a-meter). |
+| `MeterCapture[name]` / `Contains(name)` / `InstrumentNames` *(names v0.8.0+)* | The `InstrumentCapture` of an instrument in the capture, whether one is, and the names of all of them. |
 | `MeterCapture.CounterTotal(name)` / `Samples(name)` / `MeasurementCount(name)` / `HasMeasurementTagged(name, key, value)` | Per-instrument reads without an assertion. |
 | `MeterCapture.Measurements` / `RecordObservable()` | Every measurement across the bundle as one `MeasurementSet`; pull the values of the bundled observable instruments. |
 | `MeterCapture.InCurrentFlow()` | Record only the measurements emitted in the async flow of the test that calls it, even from a static meter. See [Capture lifetime and isolation](#capture-lifetime-and-isolation). |
@@ -250,6 +256,64 @@ The `MetricsAssertions` core exposes the capture and query surface for reading m
 | `MeterCapture.For(meter)` / `InstrumentCapture.OfName<T>(meter, name)` *(v0.4.0+)* | Capture one `Meter` instance only, so a same-named meter of a test running in parallel is not captured. |
 | `MeterInspector` | Discover a meter's published instruments (`PublishedInstrumentNames` / `IsPublished` / `PublishesAll`). |
 | `CapturedMeasurement` | A captured measurement: instrument name, value projected to `double`, tags, and timestamp. |
+
+## Every instrument of a meter
+
+*(v0.8.0+)* `AddAllInstruments()` captures every instrument of the meter without naming each one:
+
+```csharp
+using System.Diagnostics.Metrics;
+using MetricsAssertions;
+
+using var meter = new Meter("MyCompany.Orders");
+var orders = new OrderService(meter, TimeProvider.System);
+
+// Every instrument of the meter, also one the code creates later, in the flow of this test.
+using var capture = MeterCapture.For(meter).InCurrentFlow().AddAllInstruments();
+
+await orders.PlaceAsync("A-1");
+
+await Assert.That(capture).HasCounterTotal("orders.placed", 1);
+await Assert.That(capture).HasCounterTotal("orders.failed", 0);
+await Assert.That(capture.Measurements).HasEveryMeasurementTagged("tenant", "eu-1");
+await Assert.That(capture.Measurements).HasSeriesCountAtMost(10);
+```
+
+- It records instruments of every value type (`byte`, `short`, `int`, `long`, `float`, `double`, `decimal`), the ones the meter has published and the ones it publishes later. A budget such as `HasSeriesCountAtMost` on `capture.Measurements` covers an instrument added to the code without an edit to the test.
+- `Contains(name)` and `InstrumentNames` hold every instrument the meter published, also one that recorded nothing. A zero total therefore passes only for a real instrument: `HasCounterTotal("orders.failed", 0)` fails when the meter never published `orders.failed`, and the failure lists the names it did publish; the reads by name (`CounterTotal(name)` and the like) throw `KeyNotFoundException` for it. Captured by meter name, the names are those of every meter with the name and scope in the process, also under `InCurrentFlow()`; capture the `Meter` instance to hold only its own.
+- `capture[name]` returns the capture of one instrument, the same one each time, so `Snapshot()` and `Since()` pair up, and its `WaitForAsync(n)` counts that instrument only. It has one for any name, also before the meter publishes the instrument, so a wait can start before the code under test creates it; for a name the meter never publishes it reads as empty. Two instruments of one name with different value types are kept under that one name.
+- `Measurements` keeps the arrival order across instruments. `RecordObservable()`, on the capture or on one of its instruments, pulls every observable instrument of the meter.
+- It takes the place of `Add`: calling `Add` after it, or it after `Add`, throws `InvalidOperationException`. Call `InCurrentFlow()` before it.
+- Like a flow-scoped capture, it attaches to every matching instrument in the process. By meter name, that is every meter with the name and scope, so scope it with `InCurrentFlow()` or capture the `Meter` instance (see [Capture lifetime and isolation](#capture-lifetime-and-isolation)).
+
+## Tag values: by text or by type
+
+A tag value compares by its invariant text, so the `int` 7, the `long` 7 and the string `"7"` all match `7`. Where the type is part of the contract (an exporter writes an `int` tag as a number and a string tag as a string), pass *(v0.8.0+)* `TagValue.Exactly(value)`: it matches only a tag of the same type and value.
+
+```csharp
+await Assert.That(capture.Measurements).HasEveryMeasurementTagged("process.id", TagValue.Exactly(7));
+
+// Exact and text matching mix per tag.
+await Assert.That(capture.Measurements.Tagged(("process.name", "calib-7"), ("process.id", TagValue.Exactly(7))))
+    .HasMeasurementCount(1);
+```
+
+`TagValue.Exactly` works wherever a tag value is matched: `Tagged`, `HasTaggedMeasurement`, `HasEveryMeasurementTagged`, `HasMeasurementTagged` and `EveryMeasurementCarriesTag`. A string matches by ordinal comparison, an array an array of the same type whose elements are equal one by one (an element that is itself an array, by reference), and `null` only a tag whose value is `null`. The captured listing shows a tag by its text, so a failed exact match also lists the values of the tag with their types:
+
+```
+Expected to have every measurement tagged process.id=7 (Int32)
+but 1 of 2 were not
+  measurements not tagged so:
+    process.pings = 1 {process.id=7} @ 2026-12-01T19:30:00.0000000+00:00
+  values of process.id:
+    7 (Int32)
+    "7"
+  captured:
+    process.pings = 1 {process.id=7} @ 2026-12-01T19:30:00.0000000+00:00
+    process.pings = 1 {process.id=7} @ 2026-12-01T19:30:00.0000000+00:00
+```
+
+The value form `HasEveryMeasurementTagged(tagKey, tagValue)` takes precedence over the key-only form through `OverloadResolutionPriority`, which needs C# 13 or later (the default from .NET 9 on). With an older `LangVersion`, a `string` or `null` value binds to the key-only form, which then checks the key alone: name the argument (`tagValue: "eu-1"`) or cast it (`(object)"eu-1"`), which keeps the text match, or pass `TagValue.Exactly(...)` for an exact one.
 
 ## Tag and series cardinality
 
@@ -335,7 +399,7 @@ await Assert.That(capture).HasMeasurementCount(2).Because("each retry records on
 
 Capture is built on the first-party `MetricCollector<T>` from `Microsoft.Extensions.Diagnostics.Testing`, not a hand-rolled `MeterListener`. `MetricCollector<T>` is the BCL's purpose-built measurement-capture primitive: strongly typed, with built-in measurement snapshots and an injectable `TimeProvider`. Building on it keeps the capture small and correct, at the cost of one NuGet runtime dependency (`Microsoft.Extensions.Diagnostics.Testing`, a Microsoft-shipped package). No OpenTelemetry SDK or exporter pipeline is involved.
 
-A flow-scoped capture (`InCurrentFlow()`) is the exception: it has to see each measurement on the thread that records it, to tell the test's own flow from the others, and to attach to every matching instrument instead of the first. `MetricCollector<T>` offers neither, so a flow-scoped capture uses its own `MeterListener`.
+A flow-scoped capture (`InCurrentFlow()`) and a capture of every instrument (`AddAllInstruments()`) are the exceptions. A flow-scoped capture has to see each measurement on the thread that records it, to tell the test's own flow from the others, and to attach to every matching instrument instead of the first; a capture of every instrument has to find instruments it was not told about, of any value type. `MetricCollector<T>` offers neither, so these use their own `MeterListener`, one for the whole meter in a capture of every instrument.
 
 ### Capture lifetime and isolation
 
@@ -399,7 +463,7 @@ Tolerance comparisons never match a value that is not a number (a `NaN` sample, 
 
 A carriage return or line feed inside an instrument name, tag key or tag value is written as `\r` or `\n` in the failure dump, `MeasurementSet.Describe()` and `ToSnapshotString()`, so every measurement stays on one line.
 
-Tag values are compared as invariant text: for a tag whose value is the `bool` `true`, `Tagged("ok", true)` and `Tagged("ok", "True")` match and `Tagged("ok", "true")` does not, and a `null` tag value equals an empty string, as does a value whose `ToString()` returns `null`. An array tag value (`string[]`, `long[]`, ...) reads as its elements, `[a, b]`, in comparisons, in the failure dump and in `ToSnapshotString()`.
+Tag values are compared as invariant text: for a tag whose value is the `bool` `true`, `Tagged("ok", true)` and `Tagged("ok", "True")` match and `Tagged("ok", "true")` does not, and a `null` tag value equals an empty string, as does a value whose `ToString()` returns `null`. An array tag value (`string[]`, `long[]`, ...) reads as its elements, `[a, b]`, in comparisons, in the failure dump and in `ToSnapshotString()`. Where the type matters, `TagValue.Exactly(value)` *(v0.8.0+)* compares by type and value instead (see [Tag values](#tag-values-by-text-or-by-type)).
 
 ### Assertions are kind-named, not kind-checked
 
@@ -407,7 +471,7 @@ The capture is typed by the instrument's value type (`T`), not its kind, and eve
 
 ### An instrument that never existed reads as "nothing emitted"
 
-A capture by name attaches to nothing when the meter or instrument name has a typo, or the instrument is created later and never. It then holds no measurements, exactly like an instrument that emitted nothing, so `HasCounterTotal("name", 0)` and `HasMeasurementCount("name", 0)` pass. When a zero is the point of the test, check that the instrument exists as well: `MeterInspector.IsPublished(meterName, instrumentName)`.
+A capture by name attaches to nothing when the meter or instrument name has a typo, or the instrument is created later and never. It then holds no measurements, exactly like an instrument that emitted nothing, so `HasCounterTotal("name", 0)` and `HasMeasurementCount("name", 0)` pass. When a zero is the point of the test, check that the instrument exists as well: `MeterInspector.IsPublished(meterName, instrumentName)`, or capture with `AddAllInstruments()` *(v0.8.0+)*, which holds every instrument the meter published, so an assertion by name on the capture (`Assert.That(capture).HasCounterTotal("name", 0)`) fails for a name it never published. `capture["name"]` still reads as empty for such a name, so assert on the capture, not on the indexer. A check on all measurements at once, such as `HasNoMeasurements()` on `capture.Measurements`, still passes when the meter name has a typo, as such a capture holds no instrument: check `capture.InstrumentNames` is not empty as well.
 
 ## Observable instruments and .NET 11
 
