@@ -15,13 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.8.0] - 2026-12-01: every instrument of a meter, every measurement tagged with a value, exact tag types
+## [0.8.0] - 2026-12-02: every instrument of a meter, every measurement tagged with a value, exact tag types
 
 ### Added
 
 - **`MeterCapture.AddAllInstruments()`** captures every instrument of the meter without naming each one: instruments of every value type (`byte`, `short`, `int`, `long`, `float`, `double`, `decimal`), the ones the meter has published and the ones it publishes later. It takes the place of a list of `Add` calls, so a budget such as `HasSeriesCountAtMost` on `Measurements` covers a new instrument without an edit to the test. `Contains(name)` holds every instrument the meter published, also one that recorded nothing, so `HasCounterTotal(name, 0)` fails, and `CounterTotal(name)` and the other reads by name throw `KeyNotFoundException`, for a name the meter never published. The indexer returns the capture of one instrument, the same one each time, for any name, so a wait can start before the code creates the instrument; its `WaitForAsync` counts that instrument only. `Measurements` keeps the arrival order across instruments, and `RecordObservable()` pulls every observable instrument of the meter. Call `InCurrentFlow()` before it. Calling `Add` after it, or it after `Add`, throws `InvalidOperationException`.
 - **`MeterCapture.InstrumentNames`** returns the names of the instruments in the capture: those added, in the order they were added, or with `AddAllInstruments()` those the meter published.
-- **`HasEveryMeasurementTagged(tagKey, tagValue)`** on a `MeasurementSet` and an `InstrumentCapture` asserts that every measurement carries the tag with the value, as in "every measurement carries `process.id` = 7". It fails on an empty set, and the failure lists the measurements that break the rule (the first 20).
+- **`HasEveryMeasurementTagged(tagKey, tagValue)`** on a `MeasurementSet` and an `InstrumentCapture` asserts that every measurement carries the tag with the value, as in "every measurement carries `process.id` = 7". It fails on an empty set, and the failure lists the measurements that break the rule (the first 20). The value form takes precedence over the key-only form through `OverloadResolutionPriority`, which needs C# 13 or later: with an older `LangVersion`, a `string` or `null` value binds to the key-only form, so name the argument (`tagValue: "eu-1"`) or cast it to `object`.
 - **`HasEveryMeasurementTagged(tagKey)`** on an `InstrumentCapture`, as on a `MeasurementSet`.
 - **`MeasurementSet.EveryMeasurementCarriesTag(key, value)`** returns whether the set holds measurements and every one carries the tag with the value.
 - **`TagValue.Exactly(value)`** is a tag value that matches only a tag of the same type and value, where a plain value compares by its invariant text: `TagValue.Exactly(7)` matches the `int` 7, not the string `"7"` or the `long` 7. It works wherever a tag value is matched (`Tagged`, each pair of the tuple form of `Tagged`, `HasTaggedMeasurement`, `HasEveryMeasurementTagged`, `HasMeasurementTagged`, `EveryMeasurementCarriesTag`), so exact and text matching mix per tag. A string matches by ordinal comparison, an array an array of the same type whose elements are equal one by one (an element that is itself an array, by reference), and `null` only a tag whose value is `null`. A failed exact match lists the values of the tag with their types, such as `7 (Int32)` and `"7"`.
@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **A wait still pending when a flow-scoped capture is disposed** now fails with `ObjectDisposedException`, where it never ended, as it does for the other captures.
+- **`EveryMeasurementCarriesTag(key)`** throws `ArgumentNullException` for a `null` key on an empty set too, where it returned `false`; on a set with measurements it threw already.
 - **`HasEveryMeasurementTagged(tagKey)`** on a `MeasurementSet` now lists the measurements without the tag (the first 20) in its failure, in place of "not all were", and says "it had no measurements" for an empty set.
 - **An assertion on a `MeterCapture` that names an instrument not in the capture** now says "no instrument named X is in the capture" in place of "is bundled", and lists the instruments that are (or that the capture holds none, with the meter's name), so a misspelled name shows the real one.
 

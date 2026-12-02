@@ -193,10 +193,12 @@ public sealed class InstrumentCapture : IDisposable
     /// <param name="matches">Decides which published instruments are captured.</param>
     /// <param name="timeProvider">An optional clock for measurement timestamps.</param>
     /// <returns>The capture.</returns>
+    /// <exception cref="InvalidOperationException"><typeparamref name="T"/> is not a value type an instrument can have.</exception>
     internal static InstrumentCapture InFlow<T>(object flowToken, string instrumentName, Func<Instrument, bool> matches, TimeProvider? timeProvider)
         where T : struct
     {
-        var recorder = new MeasurementRecorder(flowToken, MeasurementRecorder.OfType<T>(matches), timeProvider);
+        MeasurementRecorder.ThrowIfNoInstrumentType<T>();
+        var recorder = new MeasurementRecorder(typeof(InstrumentCapture), flowToken, MeasurementRecorder.OfType<T>(matches), timeProvider);
         return new(
             instrumentName,
             recorder,
@@ -234,7 +236,8 @@ public sealed class InstrumentCapture : IDisposable
 
     /// <summary>Returns the subset of captured measurements carrying a tag <paramref name="key"/>=<paramref name="value"/>.</summary>
     /// <param name="key">The tag key to match.</param>
-    /// <param name="value">The tag value to match.</param>
+    /// <param name="value">The tag value to match: by its invariant text, or with <see cref="TagValue.Exactly"/> by type
+    /// and value.</param>
     public MeasurementSet Tagged(string key, object? value) => Measurements.Tagged(key, value);
 
     /// <summary>Gets the net total of all captured values (the running total of a counter / up-down counter).</summary>
@@ -279,7 +282,8 @@ public sealed class InstrumentCapture : IDisposable
 
     /// <summary>Returns whether at least one captured measurement carries a tag <paramref name="key"/>=<paramref name="value"/>.</summary>
     /// <param name="key">The tag key to match.</param>
-    /// <param name="value">The tag value to match.</param>
+    /// <param name="value">The tag value to match: by its invariant text, or with <see cref="TagValue.Exactly"/> by type
+    /// and value.</param>
     public bool HasMeasurementTagged(string key, object? value) => Tagged(key, value).Count > 0;
 
     /// <summary>Releases the underlying collector. Reading the capture afterwards throws <see cref="ObjectDisposedException"/>;

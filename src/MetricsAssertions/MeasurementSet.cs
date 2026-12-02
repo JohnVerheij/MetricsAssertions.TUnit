@@ -194,8 +194,13 @@ public sealed class MeasurementSet
 
     /// <summary>Returns whether every measurement in the set carries a tag with the given <paramref name="key"/>.</summary>
     /// <param name="key">The tag key that must be present on every measurement.</param>
+    /// <returns><see langword="true"/> when the set is not empty and every measurement carries the tag.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="key"/> is <see langword="null"/>.</exception>
     public bool EveryMeasurementCarriesTag(string key)
-        => All.Count > 0 && All.All(m => m.Tags.ContainsKey(key));
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        return All.Count > 0 && All.All(m => m.Tags.ContainsKey(key));
+    }
 
     /// <summary>Returns whether the set holds measurements and every one carries a tag <paramref name="key"/> equal to
     /// <paramref name="value"/>, compared as in <see cref="Tagged(string, object?)"/>.</summary>

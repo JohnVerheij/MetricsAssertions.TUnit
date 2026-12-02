@@ -19,6 +19,7 @@ namespace MetricsAssertions;
 /// </summary>
 internal sealed class MeasurementRecorder : IDisposable
 {
+    private readonly Type _owner;
     private readonly object? _flowToken;
     private readonly TimeProvider _timeProvider;
     private readonly MeterListener _listener = new();
@@ -32,12 +33,15 @@ internal sealed class MeasurementRecorder : IDisposable
     private bool _disposed;
 
     /// <summary>Starts recording.</summary>
+    /// <param name="owner">The public capture type that owns the recorder, named when a read or a wait meets a disposed
+    /// recorder.</param>
     /// <param name="flowToken">The token of the flow to record, from <see cref="FlowContext.Enter"/>, or
     /// <see langword="null"/> to record every flow.</param>
     /// <param name="matches">Decides which published instruments are recorded.</param>
     /// <param name="timeProvider">The clock for the measurement timestamps, or <see langword="null"/> for the system clock.</param>
-    internal MeasurementRecorder(object? flowToken, Func<Instrument, bool> matches, TimeProvider? timeProvider)
+    internal MeasurementRecorder(Type owner, object? flowToken, Func<Instrument, bool> matches, TimeProvider? timeProvider)
     {
+        _owner = owner;
         _flowToken = flowToken;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _listener.InstrumentPublished = (instrument, listener) =>
@@ -70,6 +74,22 @@ internal sealed class MeasurementRecorder : IDisposable
     /// <returns>The narrowed test.</returns>
     internal static Func<Instrument, bool> OfType<T>(Func<Instrument, bool> matches) where T : struct
         => instrument => instrument is Instrument<T> or ObservableInstrument<T> && matches(instrument);
+
+    /// <summary>Throws when <typeparamref name="T"/> is not a value type an instrument can have, as a
+    /// <c>MetricCollector</c> and a <see cref="MeterListener"/> do: no instrument of it exists, so a capture of it would
+    /// stay empty and a zero-count assertion would pass.</summary>
+    /// <typeparam name="T">The value type.</typeparam>
+    /// <exception cref="InvalidOperationException"><typeparamref name="T"/> is not <see cref="byte"/>, <see cref="short"/>,
+    /// <see cref="int"/>, <see cref="long"/>, <see cref="float"/>, <see cref="double"/> or <see cref="decimal"/>.</exception>
+    internal static void ThrowIfNoInstrumentType<T>() where T : struct
+    {
+        if (typeof(T) != typeof(byte) && typeof(T) != typeof(short) && typeof(T) != typeof(int) && typeof(T) != typeof(long)
+            && typeof(T) != typeof(float) && typeof(T) != typeof(double) && typeof(T) != typeof(decimal))
+        {
+            throw new InvalidOperationException(
+                typeof(T).Name + " is not a value type an instrument can have (byte, short, int, long, float, double or decimal), so no instrument of it can be captured.");
+        }
+    }
 
     /// <summary>Returns the names of the recorded instruments, each once, in the order they were published.</summary>
     /// <returns>The names.</returns>
@@ -105,7 +125,7 @@ internal sealed class MeasurementRecorder : IDisposable
     {
         lock (_gate)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
+            ObjectDisposedException.ThrowIf(_disposed, _owner);
             return instrumentName is null
                 ? [.. _measurements]
                 : [.. _measurements.Where(m => string.Equals(m.InstrumentName, instrumentName, StringComparison.Ordinal))];
@@ -116,7 +136,7 @@ internal sealed class MeasurementRecorder : IDisposable
     /// <exception cref="ObjectDisposedException">The recorder was disposed.</exception>
     internal void RecordObservable()
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed), this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed), _owner);
         _listener.RecordObservableInstruments();
     }
 
@@ -153,7 +173,7 @@ internal sealed class MeasurementRecorder : IDisposable
         }
 
         waiter.Registration.Unregister();
-        ObjectDisposedException.ThrowIf(disposed, this);
+        ObjectDisposedException.ThrowIf(disposed, _owner);
         return reached ? Task.CompletedTask : completion.Task;
     }
 
@@ -172,7 +192,7 @@ internal sealed class MeasurementRecorder : IDisposable
         foreach (var waiter in pending)
         {
             waiter.Registration.Unregister();
-            waiter.Completion.TrySetException(new ObjectDisposedException(nameof(MeasurementRecorder), "The capture was disposed before the wait ended."));
+            waiter.Completion.TrySetException(new ObjectDisposedException(_owner.FullName, "The capture was disposed before the wait ended."));
         }
 
         _listener.Dispose();

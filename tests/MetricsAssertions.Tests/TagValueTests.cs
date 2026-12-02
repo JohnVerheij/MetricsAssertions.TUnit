@@ -102,6 +102,39 @@ internal sealed class TagValueTests
         await Assert.That(mixed.EveryMeasurementCarriesTag("other", 3)).IsFalse();
         await Assert.That(MeasurementSet.Empty.EveryMeasurementCarriesTag("id", 3)).IsFalse();
         await Assert.That(() => same.EveryMeasurementCarriesTag(null!, 3)).Throws<ArgumentNullException>();
+        await Assert.That(() => MeasurementSet.Empty.EveryMeasurementCarriesTag(null!)).Throws<ArgumentNullException>();
+    }
+
+    /// <summary>A multi-dimensional array enumerates its elements flattened, so it matches only an array of the same
+    /// shape: a 2 by 3 array does not match a 3 by 2 array with the same elements.</summary>
+    [Test]
+    public async Task Exactly_AnArray_MatchesOnlyTheSameShape(CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var set = Capture(
+            "MetricsAssertions.Tests.TagValue.Shape",
+            Tag("grid", Grid(2, 3)), Tag("list", new List<int> { 1, 2 }));
+
+        await Assert.That(set.Tagged("grid", TagValue.Exactly(Grid(2, 3))).Count).IsEqualTo(1);
+        await Assert.That(set.Tagged("grid", TagValue.Exactly(Grid(3, 2))).Count).IsEqualTo(0);
+        await Assert.That(set.Tagged("list", TagValue.Exactly(new List<int> { 1, 2 })).Count).IsEqualTo(1);
+    }
+
+    /// <summary>Returns a two-dimensional <see cref="int"/> array holding 1, 2, 3, ... row by row.</summary>
+    /// <param name="rows">The number of rows.</param>
+    /// <param name="columns">The number of columns.</param>
+    /// <returns>The array.</returns>
+    private static Array Grid(int rows, int columns)
+    {
+        var grid = Array.CreateInstance(typeof(int), rows, columns);
+        var next = 1;
+        for (var row = 0; row < rows; row++)
+        {
+            for (var column = 0; column < columns; column++)
+                grid.SetValue(next++, row, column);
+        }
+
+        return grid;
     }
 
     /// <summary>An exact value of an exact value is that value: it matches as the inner one does.</summary>

@@ -25,8 +25,10 @@ internal sealed class DisposeWhileWaitingTests
 
         capture.Dispose();
 
-        await Assert.That(() => pending.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken)).Throws<ObjectDisposedException>();
-        await Assert.That(() => capture["orders.placed"].WaitForAsync(1, cancellationToken)).Throws<ObjectDisposedException>();
+        await Assert.That(() => pending.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken)).Throws<ObjectDisposedException>()
+            .WithMessageContaining("Object name: 'MetricsAssertions.MeterCapture'", StringComparison.Ordinal);
+        await Assert.That(() => capture["orders.placed"].WaitForAsync(1, cancellationToken)).Throws<ObjectDisposedException>()
+            .WithMessageContaining("Object name: 'MetricsAssertions.MeterCapture'", StringComparison.Ordinal);
     }
 
     /// <summary>A wait on a flow-scoped capture of one instrument, pending at the dispose, fails.</summary>

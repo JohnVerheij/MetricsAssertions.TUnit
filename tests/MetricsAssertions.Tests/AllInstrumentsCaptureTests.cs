@@ -290,7 +290,8 @@ internal sealed class AllInstrumentsCaptureTests
         await Assert.That(() => capture.Measurements).Throws<ObjectDisposedException>();
         await Assert.That(() => hits.WaitForAsync(1, ct)).Throws<ObjectDisposedException>();
         await Assert.That(() => capture["fresh"].WaitForAsync(1, ct)).Throws<ObjectDisposedException>();
-        await Assert.That(() => capture["fresh"].Count).Throws<ObjectDisposedException>();
+        await Assert.That(() => capture["fresh"].Count).Throws<ObjectDisposedException>()
+            .WithMessageContaining("Object name: 'MetricsAssertions.MeterCapture'", StringComparison.Ordinal);
         await Assert.That(capture.RecordObservable).Throws<ObjectDisposedException>();
     }
 }

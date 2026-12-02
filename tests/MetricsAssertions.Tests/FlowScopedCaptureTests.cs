@@ -382,6 +382,21 @@ internal sealed class FlowScopedCaptureTests
         await Assert.That(() => twice.InCurrentFlow()).Throws<InvalidOperationException>();
     }
 
+    /// <summary>No instrument has the value type <see cref="ulong"/>, so a flow-scoped <c>Add</c> of it throws, as the
+    /// unscoped one does, instead of returning a capture that stays empty.</summary>
+    [Test]
+    public async Task FlowScopedAdd_OfAValueTypeNoInstrumentHas_Throws_AsTheUnscopedAddDoes(CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        using var scoped = MeterCapture.For(MeterName).InCurrentFlow();
+        using var unscoped = MeterCapture.For(MeterName);
+
+        await Assert.That(() => scoped.Add<ulong>("flow.hits")).Throws<InvalidOperationException>()
+            .WithMessageContaining("UInt64 is not a value type an instrument can have", StringComparison.Ordinal);
+        await Assert.That(() => unscoped.Add<ulong>("flow.hits")).Throws<InvalidOperationException>();
+        await Assert.That(scoped.Add<long>("flow.hits")).IsSameReferenceAs(scoped);
+    }
+
     [Test]
     public async Task NonEmptyFlowScopedCapture_SaysHowManyMeasurementsOfOtherFlowsItIgnored(CancellationToken ct)
     {

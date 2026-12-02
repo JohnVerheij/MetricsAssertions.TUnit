@@ -134,7 +134,9 @@ public sealed class MeterCapture : IDisposable
     /// <typeparam name="T">The instrument's value type.</typeparam>
     /// <param name="instrumentName">The instrument name.</param>
     /// <exception cref="ArgumentNullException"><paramref name="instrumentName"/> is <see langword="null"/>.</exception>
-    /// <exception cref="InvalidOperationException">The capture records every instrument (<see cref="AddAllInstruments"/>).</exception>
+    /// <exception cref="InvalidOperationException">The capture records every instrument (<see cref="AddAllInstruments"/>),
+    /// or <typeparamref name="T"/> is not a value type an instrument can have (<see cref="byte"/>, <see cref="short"/>,
+    /// <see cref="int"/>, <see cref="long"/>, <see cref="float"/>, <see cref="double"/>, <see cref="decimal"/>).</exception>
     public MeterCapture Add<T>(string instrumentName) where T : struct
     {
         ArgumentNullException.ThrowIfNull(instrumentName);
@@ -332,7 +334,8 @@ public sealed class MeterCapture : IDisposable
     /// <summary>Returns whether a bundled instrument has a measurement tagged <paramref name="tagKey"/>=<paramref name="tagValue"/>.</summary>
     /// <param name="instrumentName">The instrument name.</param>
     /// <param name="tagKey">The tag key to match.</param>
-    /// <param name="tagValue">The tag value to match.</param>
+    /// <param name="tagValue">The tag value to match: by its invariant text, or with <see cref="TagValue.Exactly"/> by type
+    /// and value.</param>
     /// <exception cref="ArgumentNullException"><paramref name="instrumentName"/> is <see langword="null"/>.</exception>
     /// <exception cref="KeyNotFoundException">No instrument named <paramref name="instrumentName"/> is in the capture.</exception>
     public bool HasMeasurementTagged(string instrumentName, string tagKey, object? tagValue)
@@ -375,7 +378,7 @@ public sealed class MeterCapture : IDisposable
         private readonly ConcurrentDictionary<string, InstrumentCapture> _views = new(StringComparer.Ordinal);
 
         /// <summary>Gets the recorder of the whole meter.</summary>
-        internal MeasurementRecorder Recorder { get; } = new(flowToken, matches, timeProvider);
+        internal MeasurementRecorder Recorder { get; } = new(typeof(MeterCapture), flowToken, matches, timeProvider);
 
         /// <summary>Returns the capture of the instrument named <paramref name="instrumentName"/>, the same one each time.</summary>
         /// <param name="instrumentName">The instrument name, published by the meter or not (yet).</param>

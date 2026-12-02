@@ -60,6 +60,8 @@ internal sealed class FailureMessageTests
             .StartsWith("Expected to have every measurement tagged process.id=null\nbut 1 of 1 were not", StringComparison.Ordinal);
         await Assert.That(await MessageAsync(async () => await Assert.That(taggedCapture).HasEveryMeasurementTagged("process.id", Pair)))
             .StartsWith("Expected to have every measurement tagged process.id=[a, b]\nbut 1 of 1 were not", StringComparison.Ordinal);
+        await Assert.That(await MessageAsync(async () => await Assert.That(taggedCapture).HasEveryMeasurementTagged("process.id", Looped())))
+            .StartsWith("Expected to have every measurement tagged process.id=[a, [...]]\nbut 1 of 1 were not", StringComparison.Ordinal);
         await Assert.That(await MessageAsync(async () => await Assert.That(typo).HasCounterTotal("orders.placed", 0)))
             .Contains("but no instrument named orders.placed is in the capture\n  instruments: none (the capture holds no instrument of meter MetricsAssertions.TUnit.Tests.Messages.Typo: check the meter name, and that an instrument was added)", StringComparison.Ordinal);
     }
@@ -84,6 +86,16 @@ internal sealed class FailureMessageTests
 
     /// <summary>A sequence tag value, for the expectation text.</summary>
     private static readonly string[] Pair = ["a", "b"];
+
+    /// <summary>Returns a sequence tag value that contains itself, for the expectation text.</summary>
+    /// <returns>The sequence <c>[a, itself]</c>.</returns>
+    private static object[] Looped()
+    {
+        var looped = new object[2];
+        looped[0] = "a";
+        looped[1] = looped;
+        return looped;
+    }
 
     /// <summary>Returns no measurement set.</summary>
     /// <returns><see langword="null"/>.</returns>
