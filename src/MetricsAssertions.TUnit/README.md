@@ -34,7 +34,7 @@ The framework-agnostic core (`MetricsAssertions`) ships the `InstrumentCapture` 
 dotnet add package MetricsAssertions.TUnit
 ```
 
-**Requirements:** TUnit 1.90.2 or later, .NET 10 or .NET 11. The framework-agnostic `MetricsAssertions` core comes transitively.
+**Requirements:** TUnit 1.90.3 or later, .NET 10 or .NET 11. The framework-agnostic `MetricsAssertions` core comes transitively.
 
 ## Quick start
 
