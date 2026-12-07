@@ -19,6 +19,9 @@ namespace MetricsAssertions;
 /// </summary>
 public sealed class MeasurementSet
 {
+    /// <summary>The values of <see cref="All"/>, built on the first read of <see cref="Values"/>.</summary>
+    private IReadOnlyList<double>? _values;
+
     /// <summary>Creates a set over the supplied measurements (defensively copied).</summary>
     /// <param name="measurements">The measurements in the set.</param>
     public MeasurementSet(IEnumerable<CapturedMeasurement> measurements)
@@ -47,9 +50,6 @@ public sealed class MeasurementSet
     /// <summary>Gets every measurement in the set, in capture order.</summary>
     public IReadOnlyList<CapturedMeasurement> All { get; }
 
-    /// <summary>The values of <see cref="All"/>, built on the first read of <see cref="Values"/>.</summary>
-    private IReadOnlyList<double>? _values;
-
     /// <summary>Gets the number of measurements in the set.</summary>
     public int Count => All.Count;
 
@@ -59,6 +59,7 @@ public sealed class MeasurementSet
     /// <summary>Gets the individual measured values, in capture order. The set does not change, so the list is built on
     /// the first read and the same list is returned after that, also when the first reads come from several threads at
     /// once.</summary>
+    // Reading the field first saves a delegate allocation on every read after the first.
     public IReadOnlyList<double> Values => _values ?? LazyInitializer.EnsureInitialized(ref _values, ValuesOfAll);
 
     /// <summary>Builds the values of <see cref="All"/>, in capture order.</summary>

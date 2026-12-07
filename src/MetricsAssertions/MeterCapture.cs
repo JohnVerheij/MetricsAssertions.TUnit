@@ -40,13 +40,13 @@ namespace MetricsAssertions;
 public sealed class MeterCapture : IDisposable
 {
     private readonly Dictionary<string, InstrumentCapture> _instruments = new(StringComparer.Ordinal);
+    private readonly object? _meterScope;
+    private readonly Meter? _meter;
+    private readonly TimeProvider? _timeProvider;
 
     /// <summary>The names of the bundled instruments, in the order they were added. Replaced, not changed, when an
     /// instrument is added, so <see cref="InstrumentNames"/> hands out a snapshot without copying on every read.</summary>
     private IReadOnlyList<string> _names = [];
-    private readonly object? _meterScope;
-    private readonly Meter? _meter;
-    private readonly TimeProvider? _timeProvider;
     private object? _flowToken;
     private AllInstruments? _all;
 
