@@ -40,6 +40,10 @@ namespace MetricsAssertions;
 public sealed class MeterCapture : IDisposable
 {
     private readonly Dictionary<string, InstrumentCapture> _instruments = new(StringComparer.Ordinal);
+
+    /// <summary>The names of the bundled instruments, in the order they were added. Replaced, not changed, when an
+    /// instrument is added, so <see cref="InstrumentNames"/> hands out a snapshot without copying on every read.</summary>
+    private IReadOnlyList<string> _names = [];
     private readonly object? _meterScope;
     private readonly Meter? _meter;
     private readonly TimeProvider? _timeProvider;
@@ -285,7 +289,7 @@ public sealed class MeterCapture : IDisposable
 
     /// <summary>Gets the names of the instruments in the capture: those added to the bundle, in the order they were added,
     /// or, for a capture of every instrument, those the meter published, in the order it published them.</summary>
-    public IReadOnlyList<string> InstrumentNames => _all?.Recorder.PublishedNames() ?? [.. _instruments.Keys];
+    public IReadOnlyList<string> InstrumentNames => _all?.Recorder.PublishedNames() ?? _names;
 
     /// <summary>Gets every captured measurement across all bundled instruments as a queryable, assertable set. The
     /// measurements are grouped by instrument, in the order the instruments were added, and in arrival order within an
@@ -357,6 +361,8 @@ public sealed class MeterCapture : IDisposable
     {
         if (_instruments.TryGetValue(instrumentName, out InstrumentCapture? existing))
             existing.Dispose();
+        else
+            _names = [.. _names, instrumentName];
         _instruments[instrumentName] = capture;
     }
 

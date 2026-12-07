@@ -46,14 +46,18 @@ public sealed class MeasurementSet
     /// <summary>Gets every measurement in the set, in capture order.</summary>
     public IReadOnlyList<CapturedMeasurement> All { get; }
 
+    /// <summary>The values of <see cref="All"/>, built on the first read of <see cref="Values"/>.</summary>
+    private IReadOnlyList<double>? _values;
+
     /// <summary>Gets the number of measurements in the set.</summary>
     public int Count => All.Count;
 
     /// <summary>Gets whether the set contains no measurements.</summary>
     public bool IsEmpty => All.Count is 0;
 
-    /// <summary>Gets the individual measured values, in capture order.</summary>
-    public IReadOnlyList<double> Values => [.. All.Select(static m => m.Value)];
+    /// <summary>Gets the individual measured values, in capture order. The set does not change, so the list is built on
+    /// the first read and the same list is returned after that.</summary>
+    public IReadOnlyList<double> Values => _values ??= [.. All.Select(static m => m.Value)];
 
     /// <summary>Gets the net total of all values as a <see cref="long"/> (a counter / up-down-counter total).</summary>
     /// <remarks>The sum is rounded to the nearest <see cref="long"/> using banker's rounding
