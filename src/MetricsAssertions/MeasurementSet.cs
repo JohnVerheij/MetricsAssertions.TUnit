@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Threading;
 
 namespace MetricsAssertions;
 
@@ -56,8 +57,13 @@ public sealed class MeasurementSet
     public bool IsEmpty => All.Count is 0;
 
     /// <summary>Gets the individual measured values, in capture order. The set does not change, so the list is built on
-    /// the first read and the same list is returned after that.</summary>
-    public IReadOnlyList<double> Values => _values ??= [.. All.Select(static m => m.Value)];
+    /// the first read and the same list is returned after that, also when the first reads come from several threads at
+    /// once.</summary>
+    public IReadOnlyList<double> Values => _values ?? LazyInitializer.EnsureInitialized(ref _values, ValuesOfAll);
+
+    /// <summary>Builds the values of <see cref="All"/>, in capture order.</summary>
+    /// <returns>The values.</returns>
+    private IReadOnlyList<double> ValuesOfAll() => [.. All.Select(static m => m.Value)];
 
     /// <summary>Gets the net total of all values as a <see cref="long"/> (a counter / up-down-counter total).</summary>
     /// <remarks>The sum is rounded to the nearest <see cref="long"/> using banker's rounding

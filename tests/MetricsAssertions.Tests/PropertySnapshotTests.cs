@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Diagnostics.Metrics;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -23,6 +25,45 @@ internal sealed class PropertySnapshotTests
 
         await Assert.That(set.Values).IsSameReferenceAs(set.Values);
         await Assert.That(set.Values).IsEquivalentTo([3d, 4d]);
+    }
+
+    [Test]
+    public async Task Values_FirstReadsFromSeveralThreads_GetOneList(CancellationToken cancellationToken)
+    {
+        const int Readers = 4;
+        using var meter = new Meter("MetricsAssertions.Tests.PropertySnapshot.ValuesRace");
+        var counter = meter.CreateCounter<long>("hits");
+        using var capture = InstrumentCapture.Of(counter);
+        counter.Add(3);
+        IReadOnlyList<CapturedMeasurement> measurements = capture.Measurements.All;
+        var rounds = 0;
+        var roundsWithOneList = 0;
+
+        for (; rounds < 100; rounds++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var set = new MeasurementSet(measurements);
+            var lists = new IReadOnlyList<double>[Readers];
+            using var start = new Barrier(Readers);
+            var threads = new Thread[Readers];
+            for (var i = 0; i < Readers; i++)
+            {
+                var reader = i;
+                threads[i] = new Thread(() =>
+                {
+                    start.SignalAndWait(cancellationToken);
+                    lists[reader] = set.Values;
+                });
+                threads[i].Start();
+            }
+
+            foreach (var thread in threads)
+                thread.Join();
+            if (lists.Distinct(ReferenceEqualityComparer.Instance).Count() is 1)
+                roundsWithOneList++;
+        }
+
+        await Assert.That(roundsWithOneList).IsEqualTo(rounds);
     }
 
     [Test]
