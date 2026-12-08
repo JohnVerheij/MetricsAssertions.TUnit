@@ -125,8 +125,8 @@ internal static class MeasurementDiagnostics
     /// <summary>
     /// Checks that every measurement of <paramref name="set"/> carries the tag <paramref name="tagKey"/> with
     /// <paramref name="tagValue"/>, compared as <see cref="MeasurementSet.Tagged(string, object?)"/> compares, failing when
-    /// the set is empty. A failure lists the measurements that break the rule, and for a <see cref="TagValue"/> the typed
-    /// values of the tag.
+    /// the set is empty. A failure lists the measurements that break the rule, and for a <see cref="TagValue"/> first the
+    /// typed values of the tag, so the type reads above a long listing.
     /// </summary>
     /// <param name="set">The measurements to check.</param>
     /// <param name="tagKey">The tag key.</param>
@@ -168,9 +168,10 @@ internal static class MeasurementDiagnostics
     /// <param name="set">The measurements checked.</param>
     /// <param name="offenders">The measurements that break the rule.</param>
     /// <param name="heading">What the offenders lack, for the heading of their listing.</param>
-    /// <param name="more">A clause to add after the listing, or nothing.</param>
+    /// <param name="first">A section to put above the listing, such as the typed values of the tag, or nothing. Above, so it
+    /// reads in the first lines of the failure however many measurements the listing holds.</param>
     /// <returns>The result.</returns>
-    private static AssertionResult Every(MeasurementSet set, IReadOnlyList<CapturedMeasurement> offenders, string heading, string more = "")
+    private static AssertionResult Every(MeasurementSet set, IReadOnlyList<CapturedMeasurement> offenders, string heading, string first = "")
     {
         if (set.IsEmpty)
             return Failed(set, "it had no measurements");
@@ -179,7 +180,7 @@ internal static class MeasurementDiagnostics
         IReadOnlyList<string> lines = [.. new MeasurementSet(offenders).Describe().Split('\n').Select(static line => line.TrimStart())];
         return Failed(set, string.Concat(
             offenders.Count.ToString(CultureInfo.InvariantCulture), " of ", set.Count.ToString(CultureInfo.InvariantCulture),
-            " were not", Listing("measurements " + heading, lines), more));
+            " were not", first, Listing("measurements " + heading, lines)));
     }
 
     /// <summary>Lists the distinct values of the tag <paramref name="tagKey"/> with their types, when

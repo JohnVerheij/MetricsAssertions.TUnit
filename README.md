@@ -298,16 +298,16 @@ await Assert.That(capture.Measurements.Tagged(("process.name", "calib-7"), ("pro
     .HasMeasurementCount(1);
 ```
 
-`TagValue.Exactly` works wherever a tag value is matched: `Tagged`, `HasTaggedMeasurement`, `HasEveryMeasurementTagged`, `HasMeasurementTagged` and `EveryMeasurementCarriesTag`. A string matches by ordinal comparison, an array an array of the same type whose elements are equal one by one (an element that is itself an array, by reference), and `null` only a tag whose value is `null`. The captured listing shows a tag by its text, so a failed exact match also lists the values of the tag with their types:
+`TagValue.Exactly` works wherever a tag value is matched: `Tagged`, `HasTaggedMeasurement`, `HasEveryMeasurementTagged`, `HasMeasurementTagged` and `EveryMeasurementCarriesTag`. A string matches by ordinal comparison, an array an array of the same type whose elements are equal one by one (an element that is itself an array, by reference), and `null` only a tag whose value is `null`. The listings show a tag by its text, so a failed exact match also lists the values of the tag with their types. For `HasEveryMeasurementTagged` they come right below the count, above the listing, so the type reads in the first lines however many measurements follow *(v0.9.0+)*; `HasTaggedMeasurement` and `HasMeasurementTagged` list them above the captured measurements:
 
 ```
 Expected to have every measurement tagged process.id=7 (Int32)
 but 1 of 2 were not
-  measurements not tagged so:
-    process.pings = 1 {process.id=7} @ 2026-12-01T19:30:00.0000000+00:00
   values of process.id:
     7 (Int32)
     "7"
+  measurements not tagged so:
+    process.pings = 1 {process.id=7} @ 2026-12-01T19:30:00.0000000+00:00
   captured:
     process.pings = 1 {process.id=7} @ 2026-12-01T19:30:00.0000000+00:00
     process.pings = 1 {process.id=7} @ 2026-12-01T19:30:00.0000000+00:00
