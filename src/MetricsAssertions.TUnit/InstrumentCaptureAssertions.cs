@@ -197,7 +197,7 @@ public static class InstrumentCaptureAssertions
     /// <param name="tagKey">The tag key that must be present on every measurement.</param>
     /// <param name="tagValue">The value the tag must have: compared by its invariant text, or with
     /// <see cref="TagValue.Exactly"/> by type and value.</param>
-    /// <remarks>The assertion fails when the capture recorded nothing, and a failure lists the measurements that break the rule (the first 20), and for a <see cref="TagValue"/> the typed values of the tag.</remarks>
+    /// <remarks>The assertion fails when the capture recorded nothing, and a failure lists the measurements that break the rule (the first 20); for a <see cref="TagValue"/> the typed values of the tag come first, above that listing.</remarks>
     /// <returns>A passing assertion when every measurement carries the tag with the value; otherwise a failing one.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="value"/> or <paramref name="tagKey"/> is
     /// <see langword="null"/>.</exception>

@@ -15,6 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-09: typed tag values first in a failed exact match
+
+### Changed
+
+- **`HasEveryMeasurementTagged(tagKey, tagValue)`** with a `TagValue.Exactly(...)` value, on a `MeasurementSet` and an `InstrumentCapture`, now lists the values of the tag with their types (`values of process.id:` and `0 (Int32)` below it) right below the count of the measurements that break the rule, above their listing, so the type reads in the first lines of the failure. It listed them after the measurements: when 45 measurements break the rule, after the first 20 and `... and 25 more`. `HasTaggedMeasurement` already lists them above the captured measurements. A test that compares the whole failure text has to take the new order.
+- **`TUnit.Assertions`** and **`TUnit.Core`** minimum versions raised from 1.90.2 to 1.90.6.
+- **`MeasurementSet.Values`** builds its list on the first read and returns that same list on every read after it, also when the first reads come from several threads at once; it built a new list on each read.
+- **`MeterCapture.InstrumentNames`** of a capture built with `Add` returns the names without copying them on each read; a list read earlier still stays as it was when an instrument is added later. A capture built with `AddAllInstruments()` still returns a copy, as its instruments keep arriving while it captures.
+
 ## [0.8.0] - 2026-12-02: every instrument of a meter, every measurement tagged with a value, exact tag types
 
 ### Added
@@ -187,7 +196,8 @@ capture and a first assertion. The full surface lands in 0.1.0.
 - **`MetricsAssertions.TUnit` (adapter):** `Assert.That(capture).HasMeasurementCount(n)`, generated
   via TUnit's `[GenerateAssertion]` source generator.
 
-[unreleased]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.8.0...HEAD
+[unreleased]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.6.0...v0.6.1

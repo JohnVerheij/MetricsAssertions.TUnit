@@ -288,7 +288,9 @@ internal sealed class FailureMessageTests
             await Assert.That(await MessageAsync(async () => await Assert.That(capture).HasEveryMeasurementTagged("process.id", 7)))
                 .IsEqualTo("Expected to have every measurement tagged process.id=7\nbut 1 of 3 were not\n  measurements not tagged so:" + Untagged + Dump);
             await Assert.That(await MessageAsync(async () => await Assert.That(set).HasEveryMeasurementTagged("process.id", TagValue.Exactly(7))))
-                .IsEqualTo($"Expected to have every measurement tagged process.id=7 (Int32)\nbut 2 of 3 were not\n  measurements not tagged so:\n    orders.placed = 2 {{process.id=7}} @ {Stamp}" + Untagged + Typed + Dump);
+                .IsEqualTo($"Expected to have every measurement tagged process.id=7 (Int32)\nbut 2 of 3 were not" + Typed + $"\n  measurements not tagged so:\n    orders.placed = 2 {{process.id=7}} @ {Stamp}" + Untagged + Dump);
+            await Assert.That(await MessageAsync(async () => await Assert.That(capture).HasEveryMeasurementTagged("process.id", TagValue.Exactly(7))))
+                .IsEqualTo($"Expected to have every measurement tagged process.id=7 (Int32)\nbut 2 of 3 were not" + Typed + $"\n  measurements not tagged so:\n    orders.placed = 2 {{process.id=7}} @ {Stamp}" + Untagged + Dump);
             await Assert.That(await MessageAsync(async () => await Assert.That(capture).HasEveryMeasurementTagged("process.id")))
                 .IsEqualTo("Expected to have every measurement tagged with process.id\nbut 1 of 3 were not\n  measurements without the tag:" + Untagged + Dump);
             await Assert.That(await MessageAsync(async () => await Assert.That(empty).HasEveryMeasurementTagged("process.id")))
@@ -407,6 +409,28 @@ internal sealed class FailureMessageTests
             var twentyOne = new MeasurementSet(set.All.Take(21));
             await Assert.That(await MessageAsync(async () => await Assert.That(twentyOne).HasSeriesCountAtMost(3)))
                 .StartsWith("Expected to have at most 3 series\nbut it had 21\n  series:" + series + "\n    ... and 1 more\n  captured:\n");
+        });
+    }
+
+    /// <summary>The typed values of the tag come above the listing of the measurements that break the rule, so the type
+    /// reads in the first lines also when the listing stops after 20 entries.</summary>
+    [Test]
+    public async Task EveryTagged_TypedValuesComeFirst_AboveALongListing(CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        await InvariantAsync(async () =>
+        {
+            object[] ids = [0, 0L, "0"];
+            var set = new MeasurementSet(Enumerable.Range(0, 45).Select(i => Measurement("process.id", ids[i % 3])));
+            var listed = string.Concat(Enumerable.Range(0, 20).Select(_ => $"\n    x = 1 {{process.id=0}} @ {Stamp}"));
+            const string Typed = "\n  values of process.id:\n    0 (Int32)\n    0 (Int64)\n    \"0\"";
+
+            await Assert.That(await MessageAsync(async () => await Assert.That(set).HasEveryMeasurementTagged("process.id", TagValue.Exactly((short)0))))
+                .StartsWith("Expected to have every measurement tagged process.id=0 (Int16)\nbut 45 of 45 were not" + Typed
+                    + "\n  measurements not tagged so:" + listed + "\n    ... and 25 more\n  captured:\n", StringComparison.Ordinal);
+            await Assert.That(await MessageAsync(async () => await Assert.That(set).HasEveryMeasurementTagged("process.id", TagValue.Exactly(0L))))
+                .StartsWith("Expected to have every measurement tagged process.id=0 (Int64)\nbut 30 of 45 were not" + Typed
+                    + "\n  measurements not tagged so:" + listed + "\n    ... and 10 more\n  captured:\n", StringComparison.Ordinal);
         });
     }
 

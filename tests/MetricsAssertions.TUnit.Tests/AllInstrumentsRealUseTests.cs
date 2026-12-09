@@ -60,8 +60,8 @@ internal sealed class AllInstrumentsRealUseTests
         await Assert.That(typo.Message).Contains("    process.cycles.retried", StringComparison.Ordinal);
     }
 
-    /// <summary>The service tags the id as text by mistake: the exact check fails and shows the type, where the text check
-    /// would pass.</summary>
+    /// <summary>The service tags the id as text by mistake: the exact check fails and shows the type right below the line
+    /// that counts the measurements, above their listing, where the text check would pass.</summary>
     [Test]
     public async Task AnIdTaggedAsText_FailsTheExactCheck_WithTheTypedValues(CancellationToken ct)
     {
@@ -72,7 +72,7 @@ internal sealed class AllInstrumentsRealUseTests
         await Assert.That(capture.Measurements).HasEveryMeasurementTagged("process.id", 12);
         var exact = await CatchAsync(async () => await Assert.That(capture.Measurements).HasEveryMeasurementTagged("process.id", TagValue.Exactly(12)));
         await Assert.That(exact!.Message).Contains("process.id=12 (Int32)", StringComparison.Ordinal);
-        await Assert.That(exact.Message).Contains("  values of process.id:\n    \"12\"", StringComparison.Ordinal);
+        await Assert.That(exact.Message).Contains(" were not\n  values of process.id:\n    \"12\"\n  measurements not tagged so:", StringComparison.Ordinal);
     }
 
     /// <summary>A wait on one instrument, started before the cycle, ends when the thread pool records the measurement.</summary>
