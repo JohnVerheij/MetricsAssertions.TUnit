@@ -113,7 +113,7 @@ dotnet add package MetricsAssertions.TUnit
 dotnet add package MetricsAssertions
 ```
 
-**Requirements:** TUnit 1.90.6 or later, .NET 10 or .NET 11. AOT-compatible, trimmable.
+**Requirements:** TUnit 1.92.1 or later, .NET 10 or .NET 11. AOT-compatible, trimmable.
 
 ## Package layout
 
