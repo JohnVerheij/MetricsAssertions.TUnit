@@ -54,6 +54,32 @@ internal sealed class ReviewSweepTests
         return values;
     }
 
+    /// <summary>Returns how many measurements the <c>captured:</c> dump represents, including lines folded into <c>... and N more</c>.</summary>
+    private static int ListedMeasurementCount(string message)
+    {
+        List<long> values = ListedValues(message);
+        const string capturedHeader = "\n  captured:\n";
+        int capturedStart = message.IndexOf(capturedHeader, StringComparison.Ordinal);
+        if (capturedStart < 0)
+            return values.Count;
+        ReadOnlySpan<char> captured = message.AsSpan(capturedStart + capturedHeader.Length);
+        const string moreLine = "\n    ... and ";
+        int moreIdx = captured.IndexOf(moreLine, StringComparison.Ordinal);
+        if (moreIdx < 0)
+            return values.Count;
+        ReadOnlySpan<char> digits = captured[(moreIdx + moreLine.Length)..];
+        int end = 0;
+        while (end < digits.Length && char.IsDigit(digits[end]))
+            end++;
+        return end is 0
+            ? values.Count
+            : values.Count + int.Parse(digits[..end], CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>When the <c>captured:</c> dump is capped, it no longer mirrors every scalar in the failure.</summary>
+    private static bool CapturedDumpIsCapped(string message)
+        => ListedMeasurementCount(message) > ListedValues(message).Count;
+
     /// <summary>Returns the number after <paramref name="marker"/> in the message.</summary>
     private static long NumberAfter(string message, string marker)
     {
@@ -139,7 +165,7 @@ internal sealed class ReviewSweepTests
         await AssertConsistentWhileEmittingAsync(
             counter,
             async () => await Assert.That(capture).HasMeasurementCount(-1),
-            message => NumberAfter(message, "it had ") == ListedValues(message).Count);
+            message => NumberAfter(message, "it had ") == ListedMeasurementCount(message));
     }
 
     [Test]
@@ -154,7 +180,7 @@ internal sealed class ReviewSweepTests
             counter,
             async () => await Assert.That(capture).HasNoMeasurements(),
             message => message.Contains("(the assertion passed)", StringComparison.Ordinal)
-                || NumberAfter(message, "it had ") == ListedValues(message).Count);
+                || NumberAfter(message, "it had ") == ListedMeasurementCount(message));
     }
 
     [Test]
@@ -170,7 +196,7 @@ internal sealed class ReviewSweepTests
             var listed = ListedValues(message);
             return listed.Count is 0
                 ? message.Contains("it had no measurements", StringComparison.Ordinal)
-                : NumberAfter(message, "it was ") == listed[^1];
+                : CapturedDumpIsCapped(message) || NumberAfter(message, "it was ") == listed[^1];
         }
 
         await AssertConsistentWhileEmittingAsync(counter, async () => await Assert.That(capture).HasLastValue(-1), LastMatches);
@@ -188,7 +214,7 @@ internal sealed class ReviewSweepTests
         await AssertConsistentWhileEmittingAsync(
             counter,
             async () => await Assert.That(capture).HasMeasurementCount("orders", -1),
-            message => NumberAfter(message, "it had ") == ListedValues(message).Count);
+            message => NumberAfter(message, "it had ") == ListedMeasurementCount(message));
     }
 
     [Test]
@@ -202,7 +228,7 @@ internal sealed class ReviewSweepTests
         await AssertConsistentWhileEmittingAsync(
             counter,
             async () => await Assert.That(capture).HasUpDownCounterValue("orders", -1),
-            message => NumberAfter(message, "it was ") == ListedValues(message).Sum());
+            message => CapturedDumpIsCapped(message) || NumberAfter(message, "it was ") == ListedValues(message).Sum());
     }
 
     [Test]
