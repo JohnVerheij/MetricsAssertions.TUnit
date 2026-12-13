@@ -24,7 +24,15 @@ internal static class MeasurementDiagnostics
     /// <param name="expectation">The expectation-and-actual portion of the failure message.</param>
     /// <returns>A failing <see cref="AssertionResult"/> carrying both.</returns>
     public static AssertionResult Failed(MeasurementSet captured, string expectation)
-        => AssertionResult.Failed(string.Concat(expectation, "\n  captured:\n", captured.Describe()));
+        => AssertionResult.Failed(string.Concat(
+            expectation,
+            "\n  captured:\n",
+            captured.All.Count > MaxCapturedDump
+                ? captured.DescribeCapped(MaxCapturedDump)
+                : captured.Describe()));
+
+    /// <summary>The most measurements the <c>captured:</c> dump under a failure lists; it says how many more there are.</summary>
+    internal const int MaxCapturedDump = 100;
 
     /// <summary>Writes a backslash as <c>\\</c>, then a carriage return and a line feed as the two characters <c>\r</c> and
     /// <c>\n</c>, so a caller-supplied instrument name cannot split a one-line clause of a failure message, a real line

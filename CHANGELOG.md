@@ -15,6 +15,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-14: HasMeasurements, a capped captured dump
+
+### Added
+
+- **`HasMeasurements()`** on a **`MeasurementSet`** and an **`InstrumentCapture`**: passes when the set or capture holds at least one measurement, the positive counterpart of **`HasNoMeasurements()`**.
+
+### Changed
+
+- **`TUnit.Assertions`** and **`TUnit.Core`** minimum versions raised from 1.90.6 to 1.92.1.
+- The **`captured:`** dump under every metric failure lists at most 100 measurements, then **`... and N more`**, so a large capture no longer fills the failure with every line. **`MeasurementSet.Describe()`** is unchanged.
+
 ## [0.9.0] - 2026-12-09: typed tag values first in a failed exact match
 
 ### Changed
@@ -196,7 +207,8 @@ capture and a first assertion. The full surface lands in 0.1.0.
 - **`MetricsAssertions.TUnit` (adapter):** `Assert.That(capture).HasMeasurementCount(n)`, generated
   via TUnit's `[GenerateAssertion]` source generator.
 
-[unreleased]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.9.0...HEAD
+[unreleased]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.6.1...v0.7.0

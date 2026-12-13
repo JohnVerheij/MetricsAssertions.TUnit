@@ -104,6 +104,20 @@ public static class InstrumentCaptureAssertions
             : MeasurementDiagnostics.Failed(set, string.Concat("it had ", set.Count.ToString(CultureInfo.InvariantCulture)));
     }
 
+    /// <summary>Asserts that at least one measurement was captured.</summary>
+    /// <param name="value">The instrument capture.</param>
+    /// <returns>A passing assertion when the capture is not empty; otherwise a failing one.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> is <see langword="null"/>.</exception>
+    [GenerateAssertion(ExpectationMessage = "to have measurements", InlineMethodBody = false)]
+    public static AssertionResult HasMeasurements(this InstrumentCapture value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        MeasurementSet set = value.Measurements;
+        return set.IsEmpty
+            ? MeasurementDiagnostics.Failed(set, "it had no measurements")
+            : AssertionResult.Passed;
+    }
+
     /// <summary>Asserts the most recently captured value equals <paramref name="expected"/>.</summary>
     /// <param name="value">The instrument capture.</param>
     /// <param name="expected">The expected last value.</param>

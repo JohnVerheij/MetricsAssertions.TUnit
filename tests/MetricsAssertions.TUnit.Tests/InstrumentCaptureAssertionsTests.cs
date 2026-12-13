@@ -87,6 +87,20 @@ internal sealed class InstrumentCaptureAssertionsTests
     }
 
     [Test]
+    public async Task HasMeasurements_PassAndFail(CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        using var meter = new Meter("MetricsAssertions.TUnit.Tests.IC.HasSome");
+        var counter = meter.CreateCounter<long>("requests");
+        using var capture = InstrumentCapture.Of(counter);
+
+        await Assert.That(async () => await Assert.That(capture).HasMeasurements()).Throws<AssertionException>();
+
+        counter.Add(1);
+        await Assert.That(capture).HasMeasurements();
+    }
+
+    [Test]
     public async Task HasTaggedMeasurement_PassAndFail(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();

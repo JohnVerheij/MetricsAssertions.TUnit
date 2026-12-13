@@ -103,6 +103,19 @@ public static class MeasurementSetAssertions
             : MeasurementDiagnostics.Failed(value, string.Concat("it had ", value.Count.ToString(CultureInfo.InvariantCulture)));
     }
 
+    /// <summary>Asserts the set holds at least one measurement.</summary>
+    /// <param name="value">The measurement set.</param>
+    /// <returns>A passing assertion when the set is not empty; otherwise a failing one.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> is <see langword="null"/>.</exception>
+    [GenerateAssertion(ExpectationMessage = "to have measurements", InlineMethodBody = false)]
+    public static AssertionResult HasMeasurements(this MeasurementSet value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return value.IsEmpty
+            ? MeasurementDiagnostics.Failed(value, "it had no measurements")
+            : AssertionResult.Passed;
+    }
+
     /// <summary>Asserts the sum of the histogram samples equals <paramref name="expected"/> (within
     /// <paramref name="tolerance"/>).</summary>
     /// <param name="value">The measurement set.</param>
