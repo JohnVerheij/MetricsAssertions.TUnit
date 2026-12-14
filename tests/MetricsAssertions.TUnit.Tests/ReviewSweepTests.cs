@@ -76,9 +76,15 @@ internal sealed class ReviewSweepTests
             : values.Count + int.Parse(digits[..end], CultureInfo.InvariantCulture);
     }
 
-    /// <summary>When the <c>captured:</c> dump is capped, it no longer mirrors every scalar in the failure.</summary>
-    private static bool CapturedDumpIsCapped(string message)
-        => ListedMeasurementCount(message) > ListedValues(message).Count;
+    /// <summary>
+    /// The emitter adds 1, 2, 3, ... to a fresh capture, so a consistent snapshot of C measurements sums to C*(C+1)/2,
+    /// whether or not the dump folds lines into <c>... and N more</c>.
+    /// </summary>
+    private static bool ConsistentUpDownSum(string message)
+    {
+        long count = ListedMeasurementCount(message);
+        return NumberAfter(message, "it was ") == count * (count + 1) / 2;
+    }
 
     /// <summary>Returns the number after <paramref name="marker"/> in the message.</summary>
     private static long NumberAfter(string message, string marker)
@@ -187,20 +193,20 @@ internal sealed class ReviewSweepTests
     public async Task InstrumentCapture_HasLastValue_ValueMatchesListing_WhileEmitting(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+
+        // The emitter adds 1, 2, 3, ... to a fresh capture, so a consistent snapshot of C measurements ends in the value C.
+        static bool LastMatches(string message)
+            => ListedValues(message).Count is 0
+                ? message.Contains("it had no measurements", StringComparison.Ordinal)
+                : NumberAfter(message, "it was ") == ListedMeasurementCount(message);
+
         using var meter = new Meter("MetricsAssertions.TUnit.Tests.Sweep.IcLast");
         var counter = meter.CreateCounter<long>("orders");
-        using var capture = InstrumentCapture.Of(counter);
+        using (var capture = InstrumentCapture.Of(counter))
+            await AssertConsistentWhileEmittingAsync(counter, async () => await Assert.That(capture).HasLastValue(-1), LastMatches);
 
-        static bool LastMatches(string message)
-        {
-            var listed = ListedValues(message);
-            return listed.Count is 0
-                ? message.Contains("it had no measurements", StringComparison.Ordinal)
-                : CapturedDumpIsCapped(message) || NumberAfter(message, "it was ") == listed[^1];
-        }
-
-        await AssertConsistentWhileEmittingAsync(counter, async () => await Assert.That(capture).HasLastValue(-1), LastMatches);
-        await AssertConsistentWhileEmittingAsync(counter, async () => await Assert.That(capture).HasLastValue(-1, 0.5), LastMatches);
+        using (var capture = InstrumentCapture.Of(counter))
+            await AssertConsistentWhileEmittingAsync(counter, async () => await Assert.That(capture).HasLastValue(-1, 0.5), LastMatches);
     }
 
     [Test]
@@ -228,7 +234,7 @@ internal sealed class ReviewSweepTests
         await AssertConsistentWhileEmittingAsync(
             counter,
             async () => await Assert.That(capture).HasUpDownCounterValue("orders", -1),
-            message => CapturedDumpIsCapped(message) || NumberAfter(message, "it was ") == ListedValues(message).Sum());
+            message => ConsistentUpDownSum(message));
     }
 
     [Test]
