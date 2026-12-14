@@ -162,6 +162,8 @@ internal sealed class FailureMessageTests
                 .IsEqualTo("Expected to have 5 measurement(s)\nbut it had 1" + Dump);
             await Assert.That(await MessageAsync(async () => await Assert.That(capture).HasNoMeasurements()))
                 .IsEqualTo("Expected to have no measurements\nbut it had 1" + Dump);
+            await Assert.That(await MessageAsync(async () => await Assert.That(empty).HasMeasurements()))
+                .IsEqualTo("Expected to have measurements\nbut it had no measurements\n  captured:\n    (no measurements captured)");
             await Assert.That(await MessageAsync(async () => await Assert.That(capture).HasLastValue(5.5)))
                 .IsEqualTo("Expected to have last value 5.5\nbut it was 3" + Dump);
             await Assert.That(await MessageAsync(async () => await Assert.That(capture).HasLastValue(5.5, 0.25)))
@@ -197,6 +199,8 @@ internal sealed class FailureMessageTests
                 .IsEqualTo("Expected to have 9 measurement(s)\nbut it had 2" + Dump);
             await Assert.That(await MessageAsync(async () => await Assert.That(set).HasNoMeasurements()))
                 .IsEqualTo("Expected to have no measurements\nbut it had 2" + Dump);
+            await Assert.That(await MessageAsync(async () => await Assert.That(MeasurementSet.Empty).HasMeasurements()))
+                .IsEqualTo("Expected to have measurements\nbut it had no measurements\n  captured:\n    (no measurements captured)");
             await Assert.That(await MessageAsync(async () => await Assert.That(set).HasSampleSum(9.5, 0.5)))
                 .IsEqualTo("Expected to have a sample sum of 9.5 (within 0.5)\nbut it was 4" + Dump);
             await Assert.That(await MessageAsync(async () => await Assert.That(set).HasSampleAverage(9.5, 0.5)))
@@ -434,7 +438,25 @@ internal sealed class FailureMessageTests
         });
     }
 
+    /// <summary>The <c>captured:</c> dump lists at most 100 measurements, then how many more there are.</summary>
+    [Test]
+    public async Task CapturedDump_ListsAtMostOneHundredMeasurements(CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        await InvariantAsync(async () =>
+        {
+            var set = new MeasurementSet(Enumerable.Range(0, 105).Select(static i => Measurement("n", "id", i)));
+            string message = await MessageAsync(async () => await Assert.That(set).HasMeasurementCount(0));
+            await Assert.That(message).Contains("... and 5 more", StringComparison.Ordinal);
+            int capturedLines = message.Split('\n').Count(line => line.StartsWith("    n = ", StringComparison.Ordinal));
+            await Assert.That(capturedLines).IsEqualTo(100);
+        });
+    }
+
     /// <summary>Builds a measurement of instrument <c>x</c> with the value 1 and one tag, stamped with the fixed instant.</summary>
     private static CapturedMeasurement Measurement(string key, object? value)
         => new("x", 1, new Dictionary<string, object?>(StringComparer.Ordinal) { [key] = value }, FixedTimeProvider.Instant);
+
+    private static CapturedMeasurement Measurement(string instrument, string key, object? value)
+        => new(instrument, 1, new Dictionary<string, object?>(StringComparer.Ordinal) { [key] = value }, FixedTimeProvider.Instant);
 }

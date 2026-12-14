@@ -201,7 +201,7 @@ Assertions on `Assert.That(capture)` where `capture` is an `InstrumentCapture`:
 | `HasCounterTotalAtLeast(n)` | The net total is at least `n`. |
 | `HasUpDownCounterValue(n)` | The net up-down-counter value equals `n`. |
 | `HasMeasurementCount(n)` | Exactly `n` measurements were captured. |
-| `HasNoMeasurements()` | No measurements were captured. |
+| `HasNoMeasurements()` / `HasMeasurements()` *(v0.10.0+)* | No measurements were captured / at least one was. |
 | `HasLastValue(v)` / `HasLastValue(v, tolerance)` | The most recently captured value equals `v` (exactly, or within an absolute tolerance for computed doubles). |
 | `HasTaggedMeasurement(key, value)` | At least one measurement carries the tag `key = value`. The value compares by its invariant text; `TagValue.Exactly(value)` *(v0.8.0+)* compares the type too (see [Tag values](#tag-values-by-text-or-by-type)). |
 | `HasEveryMeasurementTagged(key)` / `HasEveryMeasurementTagged(key, value)` *(v0.8.0+)* | Every measurement carries a tag with the key / the tag `key = value`. Fails when nothing was captured, and lists the measurements that break the rule. |
@@ -213,7 +213,7 @@ Assertions on `Assert.That(set)` where `set` is a `MeasurementSet` (e.g. `captur
 | Assertion | Description |
 |---|---|
 | `HasCounterTotal(n)` / `HasCounterTotalAtLeast(n)` | The net total equals / is at least `n`. |
-| `HasMeasurementCount(n)` / `HasNoMeasurements()` | The set holds exactly `n` measurements / is empty. |
+| `HasMeasurementCount(n)` / `HasNoMeasurements()` / `HasMeasurements()` *(v0.10.0+)* | The set holds exactly `n` measurements / is empty / is not empty. |
 | `HasSampleSum(v, tolerance?)` / `HasSampleAverage(v, tolerance?)` | The histogram sample sum / mean equals `v` within an optional tolerance. `HasSampleAverage` fails on an empty set (the average of nothing is undefined). |
 | `HasAllSamplesInRange(min, max)` | Every sample lies within the inclusive range. Fails on an empty set. |
 | `HasSamples(...)` / `HasSamplesInAnyOrder(...)` | The samples equal the expected values, in order / in any order. A `(IReadOnlyList<double> expected, double tolerance)` overload of each compares within an absolute per-sample tolerance. |
@@ -339,7 +339,7 @@ await Assert.That(capture).HasSeriesCountAtMost("orders.placed", 6);
 - `HasSeriesCountAtMost(max)` counts the series: the distinct tag sets of the instrument (on a `MeasurementSet` that spans instruments, the distinct combinations of instrument name and tag set). The order of the tags does not matter, and a measurement without a tag is in another series than one with it.
 - Both fail when there is nothing to count: no measurement carries the tag, or nothing was captured. A misspelled tag key or an instrument that emitted nothing does not pass.
 - Values compare as invariant text, as `Tagged` compares them: the `int` 200 and the string `"200"` are one value, a `null` value is the empty string, and an array value (`string[]`, `long[]`) reads as its elements, `[a, b]`.
-- The failure lists the values or the series above the captured measurements; after 20 entries it says how many more there are (`... and 30 more`).
+- The failure lists the values or the series above the captured measurements; after 20 entries it says how many more there are (`... and 30 more`). The `captured:` dump under every failure lists at most 100 measurements the same way *(v0.10.0+)*.
 
 If the service puts the order id in the `tenant` tag, the first assertion fails with:
 

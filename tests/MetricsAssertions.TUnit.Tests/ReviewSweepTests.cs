@@ -54,6 +54,38 @@ internal sealed class ReviewSweepTests
         return values;
     }
 
+    /// <summary>Returns how many measurements the <c>captured:</c> dump represents, including lines folded into <c>... and N more</c>.</summary>
+    private static int ListedMeasurementCount(string message)
+    {
+        List<long> values = ListedValues(message);
+        const string capturedHeader = "\n  captured:\n";
+        int capturedStart = message.IndexOf(capturedHeader, StringComparison.Ordinal);
+        if (capturedStart < 0)
+            return values.Count;
+        ReadOnlySpan<char> captured = message.AsSpan(capturedStart + capturedHeader.Length);
+        const string moreLine = "\n    ... and ";
+        int moreIdx = captured.IndexOf(moreLine, StringComparison.Ordinal);
+        if (moreIdx < 0)
+            return values.Count;
+        ReadOnlySpan<char> digits = captured[(moreIdx + moreLine.Length)..];
+        int end = 0;
+        while (end < digits.Length && char.IsDigit(digits[end]))
+            end++;
+        return end is 0
+            ? values.Count
+            : values.Count + int.Parse(digits[..end], CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// The emitter adds 1, 2, 3, ... to a fresh capture, so a consistent snapshot of C measurements sums to C*(C+1)/2,
+    /// whether or not the dump folds lines into <c>... and N more</c>.
+    /// </summary>
+    private static bool ConsistentUpDownSum(string message)
+    {
+        long count = ListedMeasurementCount(message);
+        return NumberAfter(message, "it was ") == count * (count + 1) / 2;
+    }
+
     /// <summary>Returns the number after <paramref name="marker"/> in the message.</summary>
     private static long NumberAfter(string message, string marker)
     {
@@ -139,7 +171,7 @@ internal sealed class ReviewSweepTests
         await AssertConsistentWhileEmittingAsync(
             counter,
             async () => await Assert.That(capture).HasMeasurementCount(-1),
-            message => NumberAfter(message, "it had ") == ListedValues(message).Count);
+            message => NumberAfter(message, "it had ") == ListedMeasurementCount(message));
     }
 
     [Test]
@@ -154,27 +186,27 @@ internal sealed class ReviewSweepTests
             counter,
             async () => await Assert.That(capture).HasNoMeasurements(),
             message => message.Contains("(the assertion passed)", StringComparison.Ordinal)
-                || NumberAfter(message, "it had ") == ListedValues(message).Count);
+                || NumberAfter(message, "it had ") == ListedMeasurementCount(message));
     }
 
     [Test]
     public async Task InstrumentCapture_HasLastValue_ValueMatchesListing_WhileEmitting(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+
+        // The emitter adds 1, 2, 3, ... to a fresh capture, so a consistent snapshot of C measurements ends in the value C.
+        static bool LastMatches(string message)
+            => ListedValues(message).Count is 0
+                ? message.Contains("it had no measurements", StringComparison.Ordinal)
+                : NumberAfter(message, "it was ") == ListedMeasurementCount(message);
+
         using var meter = new Meter("MetricsAssertions.TUnit.Tests.Sweep.IcLast");
         var counter = meter.CreateCounter<long>("orders");
-        using var capture = InstrumentCapture.Of(counter);
+        using (var capture = InstrumentCapture.Of(counter))
+            await AssertConsistentWhileEmittingAsync(counter, async () => await Assert.That(capture).HasLastValue(-1), LastMatches);
 
-        static bool LastMatches(string message)
-        {
-            var listed = ListedValues(message);
-            return listed.Count is 0
-                ? message.Contains("it had no measurements", StringComparison.Ordinal)
-                : NumberAfter(message, "it was ") == listed[^1];
-        }
-
-        await AssertConsistentWhileEmittingAsync(counter, async () => await Assert.That(capture).HasLastValue(-1), LastMatches);
-        await AssertConsistentWhileEmittingAsync(counter, async () => await Assert.That(capture).HasLastValue(-1, 0.5), LastMatches);
+        using (var capture = InstrumentCapture.Of(counter))
+            await AssertConsistentWhileEmittingAsync(counter, async () => await Assert.That(capture).HasLastValue(-1, 0.5), LastMatches);
     }
 
     [Test]
@@ -188,7 +220,7 @@ internal sealed class ReviewSweepTests
         await AssertConsistentWhileEmittingAsync(
             counter,
             async () => await Assert.That(capture).HasMeasurementCount("orders", -1),
-            message => NumberAfter(message, "it had ") == ListedValues(message).Count);
+            message => NumberAfter(message, "it had ") == ListedMeasurementCount(message));
     }
 
     [Test]
@@ -202,7 +234,7 @@ internal sealed class ReviewSweepTests
         await AssertConsistentWhileEmittingAsync(
             counter,
             async () => await Assert.That(capture).HasUpDownCounterValue("orders", -1),
-            message => NumberAfter(message, "it was ") == ListedValues(message).Sum());
+            message => ConsistentUpDownSum(message));
     }
 
     [Test]

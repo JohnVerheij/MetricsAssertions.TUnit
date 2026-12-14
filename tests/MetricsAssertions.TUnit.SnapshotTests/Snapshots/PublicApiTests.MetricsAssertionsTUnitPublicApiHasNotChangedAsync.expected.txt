@@ -18,6 +18,8 @@ namespace MetricsAssertions.TUnit
         public static TUnit.Assertions.Core.AssertionResult HasLastValue(this MetricsAssertions.InstrumentCapture value, double expected, double tolerance) { }
         [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have {expected} measurement(s)", InlineMethodBody=false)]
         public static TUnit.Assertions.Core.AssertionResult HasMeasurementCount(this MetricsAssertions.InstrumentCapture value, int expected) { }
+        [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have measurements", InlineMethodBody=false)]
+        public static TUnit.Assertions.Core.AssertionResult HasMeasurements(this MetricsAssertions.InstrumentCapture value) { }
         [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have no measurements", InlineMethodBody=false)]
         public static TUnit.Assertions.Core.AssertionResult HasNoMeasurements(this MetricsAssertions.InstrumentCapture value) { }
         [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have at most {max} series", InlineMethodBody=false)]
@@ -48,6 +50,8 @@ namespace MetricsAssertions.TUnit
         public static TUnit.Assertions.Core.AssertionResult HasEveryMeasurementTagged(this MetricsAssertions.MeasurementSet value, string tagKey, object? tagValue) { }
         [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have {expected} measurement(s)", InlineMethodBody=false)]
         public static TUnit.Assertions.Core.AssertionResult HasMeasurementCount(this MetricsAssertions.MeasurementSet value, int expected) { }
+        [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have measurements", InlineMethodBody=false)]
+        public static TUnit.Assertions.Core.AssertionResult HasMeasurements(this MetricsAssertions.MeasurementSet value) { }
         [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have no measurements", InlineMethodBody=false)]
         public static TUnit.Assertions.Core.AssertionResult HasNoMeasurements(this MetricsAssertions.MeasurementSet value) { }
         [TUnit.Assertions.Attributes.GenerateAssertion(ExpectationMessage="to have a sample average of {expected} (within {tolerance})", InlineMethodBody=false)]
@@ -103,6 +107,7 @@ namespace TUnit.Assertions.Extensions
         public static TUnit.Assertions.Extensions.InstrumentCapture_HasLastValue_Double_Assertion HasLastValue(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.InstrumentCapture> source, double expected, [System.Runtime.CompilerServices.CallerArgumentExpression("expected")] string? expectedExpression = null) { }
         public static TUnit.Assertions.Extensions.InstrumentCapture_HasLastValue_Double_Double_Assertion HasLastValue(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.InstrumentCapture> source, double expected, double tolerance, [System.Runtime.CompilerServices.CallerArgumentExpression("expected")] string? expectedExpression = null, [System.Runtime.CompilerServices.CallerArgumentExpression("tolerance")] string? toleranceExpression = null) { }
         public static TUnit.Assertions.Extensions.InstrumentCapture_HasMeasurementCount_Int_Assertion HasMeasurementCount(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.InstrumentCapture> source, int expected, [System.Runtime.CompilerServices.CallerArgumentExpression("expected")] string? expectedExpression = null) { }
+        public static TUnit.Assertions.Extensions.InstrumentCapture_HasMeasurements_Assertion HasMeasurements(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.InstrumentCapture> source) { }
         public static TUnit.Assertions.Extensions.InstrumentCapture_HasNoMeasurements_Assertion HasNoMeasurements(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.InstrumentCapture> source) { }
         public static TUnit.Assertions.Extensions.InstrumentCapture_HasSeriesCountAtMost_Int_Assertion HasSeriesCountAtMost(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.InstrumentCapture> source, int max, [System.Runtime.CompilerServices.CallerArgumentExpression("max")] string? maxExpression = null) { }
         public static TUnit.Assertions.Extensions.InstrumentCapture_HasTagCardinalityAtMost_String_Int_Assertion HasTagCardinalityAtMost(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.InstrumentCapture> source, string tagKey, int max, [System.Runtime.CompilerServices.CallerArgumentExpression("tagKey")] string? tagKeyExpression = null, [System.Runtime.CompilerServices.CallerArgumentExpression("max")] string? maxExpression = null) { }
@@ -145,6 +150,12 @@ namespace TUnit.Assertions.Extensions
         protected override System.Threading.Tasks.Task<TUnit.Assertions.Core.AssertionResult> CheckAsync(TUnit.Assertions.Core.EvaluationMetadata<MetricsAssertions.InstrumentCapture> metadata) { }
         protected override string GetExpectation() { }
     }
+    public sealed class InstrumentCapture_HasMeasurements_Assertion : TUnit.Assertions.Core.Assertion<MetricsAssertions.InstrumentCapture>
+    {
+        public InstrumentCapture_HasMeasurements_Assertion(TUnit.Assertions.Core.AssertionContext<MetricsAssertions.InstrumentCapture> context) { }
+        protected override System.Threading.Tasks.Task<TUnit.Assertions.Core.AssertionResult> CheckAsync(TUnit.Assertions.Core.EvaluationMetadata<MetricsAssertions.InstrumentCapture> metadata) { }
+        protected override string GetExpectation() { }
+    }
     public sealed class InstrumentCapture_HasNoMeasurements_Assertion : TUnit.Assertions.Core.Assertion<MetricsAssertions.InstrumentCapture>
     {
         public InstrumentCapture_HasNoMeasurements_Assertion(TUnit.Assertions.Core.AssertionContext<MetricsAssertions.InstrumentCapture> context) { }
@@ -184,6 +195,7 @@ namespace TUnit.Assertions.Extensions
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public static MetricsAssertions.TUnit.MeasurementSetEveryTaggedAssertion HasEveryMeasurementTagged(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.MeasurementSet> source, string tagKey, object? tagValue, [System.Runtime.CompilerServices.CallerArgumentExpression("tagKey")] string? tagKeyExpression = null, [System.Runtime.CompilerServices.CallerArgumentExpression("tagValue")] string? tagValueExpression = null) { }
         public static TUnit.Assertions.Extensions.MeasurementSet_HasMeasurementCount_Int_Assertion HasMeasurementCount(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.MeasurementSet> source, int expected, [System.Runtime.CompilerServices.CallerArgumentExpression("expected")] string? expectedExpression = null) { }
+        public static TUnit.Assertions.Extensions.MeasurementSet_HasMeasurements_Assertion HasMeasurements(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.MeasurementSet> source) { }
         public static TUnit.Assertions.Extensions.MeasurementSet_HasNoMeasurements_Assertion HasNoMeasurements(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.MeasurementSet> source) { }
         public static TUnit.Assertions.Extensions.MeasurementSet_HasSampleAverage_Double_Double_Assertion HasSampleAverage(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.MeasurementSet> source, double expected, double tolerance = 0, [System.Runtime.CompilerServices.CallerArgumentExpression("expected")] string? expectedExpression = null, [System.Runtime.CompilerServices.CallerArgumentExpression("tolerance")] string? toleranceExpression = null) { }
         public static TUnit.Assertions.Extensions.MeasurementSet_HasSampleSum_Double_Double_Assertion HasSampleSum(this TUnit.Assertions.Core.IAssertionSource<MetricsAssertions.MeasurementSet> source, double expected, double tolerance = 0, [System.Runtime.CompilerServices.CallerArgumentExpression("expected")] string? expectedExpression = null, [System.Runtime.CompilerServices.CallerArgumentExpression("tolerance")] string? toleranceExpression = null) { }
@@ -222,6 +234,12 @@ namespace TUnit.Assertions.Extensions
     public sealed class MeasurementSet_HasMeasurementCount_Int_Assertion : TUnit.Assertions.Core.Assertion<MetricsAssertions.MeasurementSet>
     {
         public MeasurementSet_HasMeasurementCount_Int_Assertion(TUnit.Assertions.Core.AssertionContext<MetricsAssertions.MeasurementSet> context, int expected) { }
+        protected override System.Threading.Tasks.Task<TUnit.Assertions.Core.AssertionResult> CheckAsync(TUnit.Assertions.Core.EvaluationMetadata<MetricsAssertions.MeasurementSet> metadata) { }
+        protected override string GetExpectation() { }
+    }
+    public sealed class MeasurementSet_HasMeasurements_Assertion : TUnit.Assertions.Core.Assertion<MetricsAssertions.MeasurementSet>
+    {
+        public MeasurementSet_HasMeasurements_Assertion(TUnit.Assertions.Core.AssertionContext<MetricsAssertions.MeasurementSet> context) { }
         protected override System.Threading.Tasks.Task<TUnit.Assertions.Core.AssertionResult> CheckAsync(TUnit.Assertions.Core.EvaluationMetadata<MetricsAssertions.MeasurementSet> metadata) { }
         protected override string GetExpectation() { }
     }

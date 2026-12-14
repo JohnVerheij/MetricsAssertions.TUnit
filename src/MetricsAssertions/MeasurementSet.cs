@@ -341,7 +341,23 @@ public sealed class MeasurementSet
     /// for a capture of every instrument (<see cref="MeterCapture.AddAllInstruments"/>), it is the arrival order.
     /// For a flow-scoped capture that ignored measurements of other flows, a last line says how many.
     /// </summary>
-    public string Describe()
+    public string Describe() => RenderDescribe(maxMeasurements: null);
+
+    /// <summary>
+    /// Renders measurements for failure diagnostics with a cap: at most <paramref name="maxMeasurements"/> lines,
+    /// then <c>... and N more</c> when the set holds more. Same layout as <see cref="Describe"/>; not used for
+    /// committed baselines.
+    /// </summary>
+    /// <param name="maxMeasurements">The most measurements to list.</param>
+    /// <returns>The rendered text.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxMeasurements"/> is less than 1.</exception>
+    internal string DescribeCapped(int maxMeasurements)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxMeasurements, 1);
+        return RenderDescribe(maxMeasurements);
+    }
+
+    private string RenderDescribe(int? maxMeasurements)
     {
         if (All.Count is 0)
         {
@@ -350,23 +366,31 @@ public sealed class MeasurementSet
                 : string.Concat("    (no measurements captured; ", IgnoredNote());
         }
 
+        int shown = maxMeasurements is null ? All.Count : Math.Min(All.Count, maxMeasurements.Value);
         var sb = new StringBuilder();
-        for (int i = 0; i < All.Count; i++)
+        for (int i = 0; i < shown; i++)
         {
             if (i > 0)
                 sb.Append('\n');
-            CapturedMeasurement m = All[i];
-            sb.Append("    ").Append(EscapeLineBreaks(m.InstrumentName)).Append(" = ")
-                .Append(m.Value.ToString(CultureInfo.InvariantCulture));
-            string tags = FormatTags(m);
-            if (tags.Length > 0)
-                sb.Append(" {").Append(tags).Append('}');
-            sb.Append(" @ ").Append(m.Timestamp.ToString("O", CultureInfo.InvariantCulture));
+            AppendMeasurementLine(sb, All[i]);
         }
+
+        if (shown < All.Count)
+            sb.Append("\n    ... and ").Append((All.Count - shown).ToString(CultureInfo.InvariantCulture)).Append(" more");
 
         if (IgnoredFromOtherFlows > 0)
             sb.Append("\n    (").Append(IgnoredNote());
         return sb.ToString();
+    }
+
+    private static void AppendMeasurementLine(StringBuilder sb, CapturedMeasurement m)
+    {
+        sb.Append("    ").Append(EscapeLineBreaks(m.InstrumentName)).Append(" = ")
+            .Append(m.Value.ToString(CultureInfo.InvariantCulture));
+        string tags = FormatTags(m);
+        if (tags.Length > 0)
+            sb.Append(" {").Append(tags).Append('}');
+        sb.Append(" @ ").Append(m.Timestamp.ToString("O", CultureInfo.InvariantCulture));
     }
 
     /// <summary>The note on the measurements of other flows that a flow-scoped capture ignored, closing parenthesis included.</summary>

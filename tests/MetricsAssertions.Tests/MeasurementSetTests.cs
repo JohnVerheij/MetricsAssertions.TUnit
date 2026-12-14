@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Metrics;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -177,6 +178,30 @@ internal sealed class MeasurementSetTests
         string text = set.Describe();
         await Assert.That(text).Contains("a = 1");
         await Assert.That(text).Contains("b = 2 {k=v}");
+    }
+
+    [Test]
+    public async Task DescribeCapped_ListsAtMostMaxThenSaysHowManyMore(CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        CapturedMeasurement[] items = Enumerable.Range(0, 105)
+            .Select(i => M("c", i))
+            .ToArray();
+        var set = new MeasurementSet(items);
+        string capped = set.DescribeCapped(100);
+        await Assert.That(capped.Split('\n').Length).IsEqualTo(101);
+        await Assert.That(capped).EndsWith("... and 5 more", StringComparison.Ordinal);
+
+        string full = set.Describe();
+        await Assert.That(full.Split('\n').Length).IsEqualTo(105);
+        await Assert.That(full).DoesNotContain("... and ");
+    }
+
+    [Test]
+    public async Task DescribeCapped_RejectsAMaxBelowOne(CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        await Assert.That(() => MeasurementSet.Empty.DescribeCapped(0)).Throws<ArgumentOutOfRangeException>();
     }
 
     [Test]
