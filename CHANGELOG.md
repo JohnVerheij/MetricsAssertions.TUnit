@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **`TUnit.Assertions`** and **`TUnit.Core`** minimum versions raised from 1.90.6 to 1.92.1.
+- **`Microsoft.Extensions.Diagnostics.Testing`** minimum version raised from 11.0.1 to 11.1.0 on `net11.0`.
 - The **`captured:`** dump under every metric failure lists at most 100 measurements, then **`... and N more`**, so a large capture no longer fills the failure with every line. **`MeasurementSet.Describe()`** is unchanged.
 
 ## [0.9.0] - 2026-12-09: typed tag values first in a failed exact match
