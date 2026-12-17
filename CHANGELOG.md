@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`HasEveryMeasurementTagged`** with a value lost the exception of a source that threw. It is now the inner exception of the failure, so the test output shows its message and stack trace.
+
 ## [0.10.0] - 2026-12-14: HasMeasurements, a capped captured dump
 
 ### Added

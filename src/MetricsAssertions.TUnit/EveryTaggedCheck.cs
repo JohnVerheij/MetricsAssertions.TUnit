@@ -22,7 +22,7 @@ internal static class EveryTaggedCheck
         where T : class
     {
         if (exception is not null)
-            return AssertionResult.Failed("threw " + exception.GetType().FullName);
+            return AssertionResult.Failed("threw " + exception.GetType().FullName, exception);
 
         return value is null ? AssertionResult.Failed("Actual value is null") : check(value);
     }
