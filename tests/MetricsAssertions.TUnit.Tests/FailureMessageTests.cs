@@ -82,6 +82,11 @@ internal sealed class FailureMessageTests
             .StartsWith(Expectation + "threw System.InvalidOperationException", StringComparison.Ordinal);
         await Assert.That(await MessageAsync(async () => await Assert.That(() => ThrowingCapture()).HasEveryMeasurementTagged("process.id", 7)))
             .StartsWith(Expectation + "threw System.InvalidOperationException", StringComparison.Ordinal);
+
+        var ofSet = await Assert.That(async () => await Assert.That(() => ThrowingSet()).HasEveryMeasurementTagged("process.id", 7)).Throws<AssertionException>();
+        await Assert.That(ofSet!.InnerException).IsTypeOf<InvalidOperationException>();
+        var ofCapture = await Assert.That(async () => await Assert.That(() => ThrowingCapture()).HasEveryMeasurementTagged("process.id", 7)).Throws<AssertionException>();
+        await Assert.That(ofCapture!.InnerException).IsTypeOf<InvalidOperationException>();
     }
 
     /// <summary>A sequence tag value, for the expectation text.</summary>
