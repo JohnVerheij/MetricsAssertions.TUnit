@@ -15,9 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-25: failures keep the exception that caused them
+
+### Changed
+
+- **`TUnit.Assertions`** and **`TUnit.Core`** minimum versions raised from 1.92.1 to 1.95.10.
+
 ### Fixed
 
-- **`HasEveryMeasurementTagged`** with a value lost the exception of a source that threw. It is now the inner exception of the failure, so the test output shows its message and stack trace.
+- **Every assertion** lost the exception of a source that threw, such as a delegate that returns the capture. The failure named only its type. It is now the inner exception of the failure, so the test output shows its message and stack trace.
 
 ## [0.10.0] - 2026-12-14: HasMeasurements, a capped captured dump
 
@@ -212,7 +218,8 @@ capture and a first assertion. The full surface lands in 0.1.0.
 - **`MetricsAssertions.TUnit` (adapter):** `Assert.That(capture).HasMeasurementCount(n)`, generated
   via TUnit's `[GenerateAssertion]` source generator.
 
-[unreleased]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.10.0...HEAD
+[unreleased]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/JohnVerheij/MetricsAssertions.TUnit/compare/v0.7.0...v0.8.0
